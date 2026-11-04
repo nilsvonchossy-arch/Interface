@@ -62,8 +62,9 @@ mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE).
 **A5 🟡 Styleguide-Route statt Storybook.** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
 Gleiche Tokens, kein zweites Build-System, und Playwright fotografiert sie mit den anderen Screens.
 
-**A6 🟡 Hosting: Windows-PC plus Tailscale (Stand 4.11.: Vault liegt in Dropbox, zieht auf einen
-Windows-PC; Cortex soll auf iPad, Handy und Computer laufen).** Mikrofon und PWA brauchen HTTPS, daher reicht
+**A6 ✅ Zeitpunkt Phase 8 wie im Plan · Richtung Option A: Windows-PC plus Tailscale (Stand 4.11.: Vault liegt
+in Dropbox, zieht auf einen Windows-PC, der meistens läuft; Cortex soll auf iPad, Handy und Computer laufen).
+Endgültig gewählt wird in Phase 8.** Mikrofon und PWA brauchen HTTPS, daher reicht
 es nicht, den PC im WLAN freizugeben. Optionen:
 
 | Option | Cortex läuft | Zugang iPad/Handy | Kosten | Haken |
@@ -129,8 +130,10 @@ der Demo-Vault bleibt beschreibbar).
 ## 5. Offene Fragen aus dem Plan – meine Empfehlung
 
 1. **Wo läuft Cortex?** Antwort (4.11.): Vault liegt in Dropbox und wird in Obsidian auf dem iPad genutzt,
-   zieht auf einen Windows-PC. Cortex soll auf iPad, Handy und Computer laufen. Empfehlung: A6, Option A.
-   Offen: Ist der PC meistens an?
+   zieht auf einen Windows-PC. Cortex soll auf iPad, Handy und Computer laufen. Der PC läuft meistens.
+   Aufs iPad kommt der Vault über Dropbox; Claude (claude.ai) ist ebenfalls mit Dropbox verbunden.
+   Zugang von iPad und Handy erst in Phase 8. Richtung: A6, Option A. Cortex braucht auf dem PC die
+   Dropbox-Desktop-App mit dem Vault-Ordner „offline verfügbar“.
 2. **Welches Repo ist welcher Agent?** Lagebild ist das Tagesupdate. Posteingang-demo ist kein
    Mail-Agent (siehe Abschnitt 1).
 3. **Kalender:** Google Calendar plus Uni-Stundenplan als ICS. Falls die Uni keinen ICS-Export bietet,
