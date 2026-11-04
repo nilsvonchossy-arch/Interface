@@ -11,7 +11,7 @@ der Plan.
   Platzhalter, Befehlspalette, Heute-Screen mit Beispieldaten, Platzhalter für die übrigen Screens.
 - Look und Bewegung nach der Design-Vorlage „Dashboard V18“: helle Oberfläche, Pill-Sidebar mit gleitendem
   Indikator, Seitenwechsel mit Blur-to-Sharp, Intro beim ersten Laden. Alles in [docs/DESIGN.md](docs/DESIGN.md).
-- Nächste Phase: 2 (Vault-Module). Braucht den Windows-PC mit dem echten Vault (siehe IDEEN.md, Abschnitt 6).
+- Nächste Phase: 2 (Vault-Module), lokal auf dem Windows-PC mit dem echten Vault. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen:** Stand, Entscheidungen, offene Punkte, nächste Schritte.
 
 ## Befehle
 
