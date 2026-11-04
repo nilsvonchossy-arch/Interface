@@ -1,0 +1,54 @@
+# Cortex
+
+Persönliches Brain-Interface über dem Obsidian-Vault. Plan: [docs/PLAN.md](docs/PLAN.md) (gilt vor allem
+anderen). Vorschläge, Korrekturen und Ideen: [docs/IDEEN.md](docs/IDEEN.md). Was dort auf ✅ steht, gilt wie
+der Plan.
+
+## Stand
+
+- Phase 0 (Fundament) umgesetzt: `/brain` listet den Vault live, Volltextsuche, Aufräumen-Liste, Detailansicht.
+- Nächste Phase: 1 (Design System und App-Shell). Vorher offene Fragen und 🟡-Vorschläge in IDEEN.md klären.
+
+## Befehle
+
+```
+pnpm install
+pnpm dev        # http://localhost:3000/brain
+pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build
+```
+
+## Aufbau
+
+- `packages/vault`: liest den Vault. `parse.ts` (Frontmatter, Titel, Tags, Links, Aufgaben), `tasks.ts`
+  (Obsidian Tasks und Dataview), `schema.ts` (Pflichtfelder je Typ mit Zod, Liste „Aufräumen“), `ignore.ts`
+  (`.cortexignore`), `indexer.ts` (SQLite mit FTS5), `vault.ts` (Scan, chokidar-Watcher, Ereignisse).
+- `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui. `src/lib/vault.ts` hält einen
+  Vault-Service pro Server-Prozess. API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]`,
+  `/api/tasks`, `/api/events` (SSE). Seite `/brain`. E2E-Tests in `apps/web/e2e/`.
+- `demo-vault/`: frei erfundene Daten. Gilt, wenn `VAULT_PATH` fehlt.
+- Index liegt in `.cortex/` (gitignored, nie im Vault, jederzeit löschbar).
+
+## Regeln
+
+- Auf Deutsch antworten, Code-Kommentare auf Deutsch.
+- TypeScript strict, Zod an jeder Grenze (API, Tools, Vault-Schreiben).
+- Der Vault ist die Wahrheit: nie direkt in Dateien schreiben, nur über `writeNote()` (ab Phase 2). Bis
+  dahin liest Cortex nur.
+- Ändert sich die Parser-Logik, `PARSER_VERSION` in `parse.ts` erhöhen; ändert sich das Tabellenschema,
+  `SCHEMA_VERSION` in `indexer.ts`. Der Index baut sich dann selbst neu auf.
+- Keine Secrets im Client oder im Vault. Der Claude-Schlüssel heißt `CORTEX_CLAUDE_KEY` und wird explizit an
+  den Client übergeben. `ANTHROPIC_API_KEY` nie setzen, weder im Code noch in `.env` noch im Terminal.
+- Keine echten Vault-Inhalte ins Repo. Testdaten nur erfunden (Demo-Vault oder Testordner im Temp-Verzeichnis).
+- UI nur mit Komponenten aus dem Design System (ab Phase 1).
+- Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
+- Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
+- Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.
+
+## Definition of Done
+
+typecheck, lint und Tests grün. Bei UI zusätzlich Playwright-Screenshots geprüft.
+
+## Versionen
+
+Node ≥ 22.22 (chokidar 6), pnpm 10, TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
+ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63.
