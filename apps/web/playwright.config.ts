@@ -8,7 +8,7 @@ import path from 'node:path';
 // dass alle dieselbe Kopie benutzen.
 if (!process.env.CORTEX_E2E_VAULT) {
   const root = mkdtempSync(path.join(tmpdir(), 'cortex-e2e-'));
-  const vault = path.join(root, 'vault');
+  const vault = path.join(root, 'demo-vault');
   cpSync(path.resolve(import.meta.dirname, '../../demo-vault'), vault, { recursive: true });
   process.env.CORTEX_E2E_VAULT = vault;
   process.env.CORTEX_E2E_DATA = path.join(root, 'data');
@@ -28,7 +28,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'desktop',
+      testIgnore: /screens\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    // Nur über „pnpm screens“: erzeugt die Abnahme-Screenshots in docs/screens/.
+    { name: 'screens', testMatch: /screens\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
     command: `pnpm exec next dev --port ${PORT}`,

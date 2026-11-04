@@ -12,7 +12,10 @@ export type IgnoreMatcher = (relPath: string, isDir?: boolean) => boolean;
 export function createIgnoreMatcher(cortexignore = ''): IgnoreMatcher {
   const ig = ignore().add(ALWAYS).add(cortexignore);
   return (relPath, isDir = false) => {
-    const rel = relPath.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+$/, '');
+    const rel = relPath
+      .replace(/\\/g, '/')
+      .replace(/^\.\/+/, '')
+      .replace(/\/+$/, '');
     if (!rel) return false;
     if (rel.split('/').some((segment) => segment.startsWith('.'))) return true;
     return ig.ignores(isDir ? `${rel}/` : rel);

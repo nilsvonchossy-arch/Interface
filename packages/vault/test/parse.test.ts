@@ -59,9 +59,12 @@ describe('parseNote', () => {
   it('findet Links in Text und Frontmatter', () => {
     const note = parseNote(
       'Ziele/Ziel.md',
-      ['---', 'projects: ["[[Cortex]]", "[[Projekte/Lagebild|Lagebild]]"]', '---', 'Siehe [[Deep Work#Regeln|Regeln]] und ![[Bild.png]].'].join(
-        '\n',
-      ),
+      [
+        '---',
+        'projects: ["[[Cortex]]", "[[Projekte/Lagebild|Lagebild]]"]',
+        '---',
+        'Siehe [[Deep Work#Regeln|Regeln]] und ![[Bild.png]].',
+      ].join('\n'),
     );
     expect(note.links.map((l) => [l.target, l.source])).toEqual([
       ['Cortex', 'frontmatter'],
@@ -74,7 +77,10 @@ describe('parseNote', () => {
   });
 
   it('zählt Aufgaben mit Zeilennummer der Datei', () => {
-    const note = parseNote('x.md', ['---', 'type: note', '---', 'Text', '- [ ] Erste 📅 2026-11-12', '- [x] Zweite ✅ 2026-11-01'].join('\n'));
+    const note = parseNote(
+      'x.md',
+      ['---', 'type: note', '---', 'Text', '- [ ] Erste 📅 2026-11-12', '- [x] Zweite ✅ 2026-11-01'].join('\n'),
+    );
     expect(note.tasks.map((t) => [t.line, t.status])).toEqual([
       [5, 'open'],
       [6, 'done'],
@@ -130,7 +136,9 @@ describe('parseTaskLine', () => {
 
 describe('extractLinks', () => {
   it('nimmt lokale Markdown-Links, aber keine Webadressen oder Bilder', () => {
-    const links = extractLinks('[A](Ordner/Notiz%20A.md) [B](https://example.com) [C](bild.png) [D](#anker) [E](./Andere.md#Teil)');
+    const links = extractLinks(
+      '[A](Ordner/Notiz%20A.md) [B](https://example.com) [C](bild.png) [D](#anker) [E](./Andere.md#Teil)',
+    );
     expect(links.map((l) => [l.target, l.heading])).toEqual([
       ['Ordner/Notiz A', undefined],
       ['Andere', 'Teil'],

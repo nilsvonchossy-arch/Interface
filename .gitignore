@@ -23,3 +23,6 @@ apps/web/e2e/__screens__/
 # System
 .DS_Store
 *.log
+
+# Lighthouse-Berichte
+apps/web/lighthouse/

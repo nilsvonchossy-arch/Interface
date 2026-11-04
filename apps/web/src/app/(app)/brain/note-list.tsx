@@ -36,7 +36,7 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
   const now = useNow();
 
   if (notes.length === 0) {
-    return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{emptyText}</p>;
+    return <p className="px-4 py-10 text-center text-sm text-fg-2">{emptyText}</p>;
   }
 
   return (
@@ -51,8 +51,8 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
               data-path={note.path}
               aria-current={selected === note.path ? 'true' : undefined}
               className={cn(
-                'block w-full border-b border-border/60 px-4 py-2.5 text-left transition-colors hover:bg-muted/60',
-                selected === note.path && 'bg-accent hover:bg-accent',
+                'block w-full border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60',
+                selected === note.path && 'bg-surface-2 hover:bg-surface-2',
                 flash[note.path] && 'cortex-flash',
               )}
             >
@@ -73,24 +73,24 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
                   </span>
                 )}
               </div>
-              <div className="mt-1 flex items-center gap-2 pl-4 text-xs text-muted-foreground">
+              <div className="mt-1 flex items-center gap-2 pl-4 text-xs text-fg-2">
                 <span className="truncate">{note.folder || 'Vault'}</span>
                 {now !== null && (
                   <>
-                    <span className="text-subtle-foreground">·</span>
+                    <span className="text-fg-3">·</span>
                     <span className="shrink-0">{relativeTime(note.mtime, now)}</span>
                   </>
                 )}
                 {note.openTasks > 0 && (
                   <>
-                    <span className="text-subtle-foreground">·</span>
+                    <span className="text-fg-3">·</span>
                     <span className="shrink-0 tabular-nums">
                       {note.openTasks} {note.openTasks === 1 ? 'Aufgabe' : 'Aufgaben'}
                     </span>
                   </>
                 )}
                 {note.tags.length > 0 && (
-                  <span className="ml-auto hidden shrink-0 gap-1.5 truncate text-subtle-foreground sm:flex">
+                  <span className="ml-auto hidden shrink-0 gap-1.5 truncate text-fg-3 sm:flex">
                     {note.tags.slice(0, 2).map((t) => (
                       <span key={t}>#{t}</span>
                     ))}
@@ -98,10 +98,10 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
                 )}
               </div>
               {searching && snippet && (
-                <p className="mt-1.5 line-clamp-2 pl-4 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 line-clamp-2 pl-4 text-xs leading-relaxed text-fg-2">
                   {snippetParts(snippet).map((part, i) =>
                     part.hit ? (
-                      <mark key={i} className="rounded-sm bg-primary/25 px-0.5 text-foreground">
+                      <mark key={i} className="rounded-sm bg-accent-soft px-0.5 text-fg">
                         {part.text}
                       </mark>
                     ) : (

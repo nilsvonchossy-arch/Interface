@@ -37,28 +37,29 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
     return () => ctrl.abort();
   }, [path, revision]);
 
-  if (missing) return <p className="p-8 text-sm text-muted-foreground">Diese Notiz gibt es nicht mehr.</p>;
-  if (!note || note.path !== path) return <div className="p-8 text-sm text-subtle-foreground">Lädt …</div>;
+  if (missing) return <p className="p-8 text-sm text-fg-2">Diese Notiz gibt es nicht mehr.</p>;
+  if (!note || note.path !== path) return <div className="p-8 text-sm text-fg-3">Lädt …</div>;
 
   const fmEntries = Object.entries(note.frontmatter).filter(([k]) => k !== 'type' && k !== 'title');
   const bodyLinks = note.outgoing.filter((l) => l.source === 'body');
 
   return (
-    <article className="h-full overflow-y-auto" data-testid="note-detail">
+    <article className="@container h-full overflow-y-auto" data-testid="note-detail">
       <div className="mx-auto max-w-3xl px-6 py-6 md:px-10 md:py-8">
-        <Button variant="ghost" size="sm" className="-ml-2 mb-4 md:hidden" onClick={onClose}>
+        <Button variant="ghost" size="sm" className="mb-4 -ml-2 md:hidden" onClick={onClose}>
           <ArrowLeft /> Zurück
         </Button>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-xs text-fg-2">
           <span className="size-2 rounded-full" style={{ background: typeColor(note.type) }} />
           <span>{typeLabel(note.type)}</span>
-          <span className="text-subtle-foreground">·</span>
+          <span className="text-fg-3">·</span>
           <span className="truncate font-mono text-[11px]">{note.path}</span>
         </div>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">{note.title}</h1>
-        <p className="mt-1 text-xs text-subtle-foreground">
-          {note.words} Wörter · geändert {new Date(note.mtime).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' })}
+        <p className="mt-1 text-xs text-fg-3">
+          {note.words} Wörter · geändert{' '}
+          {new Date(note.mtime).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
 
         {note.issues.length > 0 && (
@@ -66,7 +67,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
             <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
               <CircleDashed className="size-3.5" /> Aufräumen
             </p>
-            <ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+            <ul className="mt-1.5 space-y-0.5 text-xs text-fg-2">
               {note.issues.map((issue) => (
                 <li key={issue}>{issue}</li>
               ))}
@@ -79,7 +80,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
             <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm">
               {fmEntries.map(([key, value]) => (
                 <div key={key} className="contents">
-                  <dt className="font-mono text-xs leading-6 text-subtle-foreground">{key}</dt>
+                  <dt className="font-mono text-xs leading-6 text-fg-3">{key}</dt>
                   <dd className="min-w-0 leading-6">
                     <Value value={value} links={note.outgoing} onOpen={onOpen} />
                   </dd>
@@ -100,7 +101,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
         )}
 
         {(bodyLinks.length > 0 || note.backlinks.length > 0) && (
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 @xl:grid-cols-2">
             {bodyLinks.length > 0 && (
               <Section title="Verlinkt">
                 <LinkList links={bodyLinks} onOpen={onOpen} />
@@ -114,7 +115,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
                       <button
                         type="button"
                         onClick={() => onOpen(b.path)}
-                        className="flex items-center gap-1.5 text-sm text-primary hover:underline"
+                        className="flex items-start gap-1.5 text-left text-sm text-accent-fg hover:underline [&_svg]:mt-0.5 [&_svg]:shrink-0"
                       >
                         <ArrowUpRight className="size-3.5 rotate-180" /> {b.title}
                       </button>
@@ -128,9 +129,9 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
 
         <Section title="Inhalt">
           {note.body.trim() ? (
-            <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap text-foreground/90">{note.body.trim()}</pre>
+            <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap text-fg/90">{note.body.trim()}</pre>
           ) : (
-            <p className="text-sm text-subtle-foreground">Kein Text.</p>
+            <p className="text-sm text-fg-3">Kein Text.</p>
           )}
         </Section>
       </div>
@@ -141,7 +142,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-7">
-      <h2 className="mb-2.5 text-[11px] font-medium tracking-wide text-subtle-foreground uppercase">{title}</h2>
+      <h2 className="mb-2.5 text-[11px] font-medium tracking-wide text-fg-3 uppercase">{title}</h2>
       {children}
     </section>
   );
@@ -153,7 +154,7 @@ function Value({ value, links, onOpen }: { value: unknown; links: ResolvedLink[]
     return (
       <span className="flex flex-wrap gap-1.5">
         {value.map((v, i) => (
-          <span key={i} className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
+          <span key={i} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs">
             <Value value={v} links={links} onOpen={onOpen} />
           </span>
         ))}
@@ -167,23 +168,23 @@ function Value({ value, links, onOpen }: { value: unknown; links: ResolvedLink[]
       const resolved = links.find((l) => l.target === target)?.resolved;
       const label = m[2]?.trim() || target;
       return resolved ? (
-        <button type="button" onClick={() => onOpen(resolved)} className="text-primary hover:underline">
+        <button type="button" onClick={() => onOpen(resolved)} className="text-left text-accent-fg hover:underline">
           {label}
         </button>
       ) : (
-        <span className="text-muted-foreground">{label}</span>
+        <span className="text-fg-2">{label}</span>
       );
     }
     if (/^https?:\/\//.test(value)) {
       return (
-        <a href={value} target="_blank" rel="noreferrer" className="break-all text-primary hover:underline">
+        <a href={value} target="_blank" rel="noreferrer" className="break-all text-accent-fg hover:underline">
           {value}
         </a>
       );
     }
     return <span className="break-words">{value}</span>;
   }
-  if (value === null || value === undefined) return <span className="text-subtle-foreground">leer</span>;
+  if (value === null || value === undefined) return <span className="text-fg-3">leer</span>;
   if (typeof value === 'object') return <code className="font-mono text-xs">{JSON.stringify(value)}</code>;
   return <span className="tabular-nums">{String(value)}</span>;
 }
@@ -201,22 +202,28 @@ function TaskRow({ task }: { task: Task }) {
   const done = task.status === 'done' || task.status === 'cancelled';
   const overdue = !done && task.due !== undefined && task.due < today;
   const Icon =
-    task.status === 'done' ? CheckSquare : task.status === 'cancelled' ? SquareMinus : task.status === 'in-progress' ? SquareSlash : Square;
+    task.status === 'done'
+      ? CheckSquare
+      : task.status === 'cancelled'
+        ? SquareMinus
+        : task.status === 'in-progress'
+          ? SquareSlash
+          : Square;
   return (
     <li className="flex items-start gap-2 text-sm">
-      <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : 'text-subtle-foreground')} />
-      <span className={cn('min-w-0 flex-1', done && 'text-muted-foreground line-through decoration-border')}>{task.text}</span>
+      <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : 'text-fg-3')} />
+      <span className={cn('min-w-0 flex-1', done && 'text-fg-2 line-through decoration-line-strong')}>{task.text}</span>
       <span className="flex shrink-0 items-center gap-2 text-xs">
         {task.priority && (task.priority === 'high' || task.priority === 'highest') && (
           <span className="text-warning">{PRIORITY_LABEL[task.priority]}</span>
         )}
         {task.tags.map((t) => (
-          <span key={t} className="text-subtle-foreground">
+          <span key={t} className="text-fg-3">
             #{t}
           </span>
         ))}
         {task.due && (
-          <span className={cn('tabular-nums', overdue ? 'text-destructive' : 'text-muted-foreground')} title={`fällig ${task.due}`}>
+          <span className={cn('tabular-nums', overdue ? 'text-danger' : 'text-fg-2')} title={`fällig ${task.due}`}>
             {formatDate(task.due)}
           </span>
         )}
@@ -235,12 +242,12 @@ function LinkList({ links, onOpen }: { links: ResolvedLink[]; onOpen: (p: string
             <button
               type="button"
               onClick={() => onOpen(l.resolved!)}
-              className="flex items-center gap-1.5 text-sm text-primary hover:underline"
+              className="flex items-start gap-1.5 text-left text-sm text-accent-fg hover:underline [&_svg]:mt-0.5 [&_svg]:shrink-0"
             >
               <Link2 className="size-3.5" /> {l.alias ?? l.target}
             </button>
           ) : (
-            <span className="flex items-center gap-1.5 text-sm text-subtle-foreground" title="Noch keine Notiz mit diesem Namen">
+            <span className="flex items-center gap-1.5 text-sm text-fg-3" title="Noch keine Notiz mit diesem Namen">
               <Link2 className="size-3.5" /> {l.target} <span className="text-[11px]">(fehlt)</span>
             </span>
           )}

@@ -1,0 +1,233 @@
+'use client';
+
+import type { NoteSummary, SearchHit } from '@cortex/vault';
+import { BrainCircuit, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '@/components/shell/page-header';
+import { Chip, ChipButton } from '@/components/ui/chip';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { isTyping } from '@/lib/platform';
+import { cn } from '@/lib/utils';
+import { useVaultEvent } from '@/lib/vault-events';
+import { NO_TYPE, typeColor, typeLabel } from './format';
+import { NoteDetailPanel } from './note-detail';
+import { NoteList } from './note-list';
+
+const CLEANUP = '__aufraeumen__';
+
+interface Props {
+  initialNotes: NoteSummary[];
+  initialSelected: string | null;
+  isDemo: boolean;
+}
+
+export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
+  const [notes, setNotes] = useState<NoteSummary[]>(initialNotes);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialSelected);
+  const [flash, setFlash] = useState<Record<string, number>>({});
+  const [revision, setRevision] = useState(0); // steigt bei jeder Änderung, lädt Suche und Detail neu
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const reloadAll = useCallback(async () => {
+    const res = await fetch('/api/notes', { cache: 'no-store' });
+    if (res.ok) setNotes(((await res.json()) as { notes: NoteSummary[] }).notes);
+  }, []);
+
+  // Live-Änderungen aus dem Vault (eine gemeinsame SSE-Verbindung der App).
+  useVaultEvent((event) => {
+    switch (event.kind) {
+      case 'ready':
+        // Nach einer Unterbrechung alles neu laden, falls Ereignisse verpasst wurden.
+        if (event.reconnect) void reloadAll();
+        break;
+      case 'upsert':
+        setNotes((prev) => [event.note, ...prev.filter((n) => n.path !== event.note.path)]);
+        setFlash((prev) => ({ ...prev, [event.note.path]: Date.now() }));
+        setRevision((r) => r + 1);
+        break;
+      case 'remove':
+        setNotes((prev) => prev.filter((n) => n.path !== event.path));
+        setSelected((cur) => (cur === event.path ? null : cur));
+        setRevision((r) => r + 1);
+        break;
+      case 'rescan':
+        void reloadAll();
+        setRevision((r) => r + 1);
+        break;
+    }
+  });
+
+  // Aufleuchten nach 2 s wieder entfernen.
+  useEffect(() => {
+    if (Object.keys(flash).length === 0) return;
+    const t = setTimeout(() => {
+      const cutoff = Date.now() - 1800;
+      setFlash((prev) => Object.fromEntries(Object.entries(prev).filter(([, at]) => at > cutoff)));
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  // Volltextsuche im Index, leicht verzögert.
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/notes?q=${encodeURIComponent(q)}`, { signal: ctrl.signal, cache: 'no-store' });
+        if (res.ok) setHits(((await res.json()) as { hits: SearchHit[] }).hits);
+      } catch {
+        // abgebrochen
+      }
+    }, 140);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [query, revision]);
+
+  // Tastatur: „/“ fokussiert die Suche, Esc schließt Detail bzw. leert die Suche.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = isTyping(e.target);
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) {
+        if (typing && query) setQuery('');
+        else setSelected(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [query]);
+
+  // Ohne Suchbegriff gilt die normale Liste; alte Treffer bleiben bis zur nächsten Antwort stehen.
+  const searchHits = query.trim() ? hits : null;
+
+  const counts = useMemo(() => {
+    const byType = new Map<string, number>();
+    let cleanup = 0;
+    let openTasks = 0;
+    for (const n of notes) {
+      const key = n.type ?? NO_TYPE;
+      byType.set(key, (byType.get(key) ?? 0) + 1);
+      if (n.issues.length) cleanup++;
+      openTasks += n.openTasks;
+    }
+    const order = ['project', 'goal', 'daily', 'course', 'job', 'agent-report', 'note'];
+    const types = [...byType.entries()].sort(
+      (a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99) || a[0].localeCompare(b[0]),
+    );
+    return { types, cleanup, openTasks };
+  }, [notes]);
+
+  const visible = useMemo(() => {
+    const base: (NoteSummary | SearchHit)[] = searchHits ?? notes;
+    if (!filter) return base;
+    if (filter === CLEANUP) return base.filter((n) => n.issues.length > 0);
+    return base.filter((n) => (n.type ?? NO_TYPE) === filter);
+  }, [searchHits, notes, filter]);
+
+  return (
+    <>
+      <PageHeader title="Brain" icon={<BrainCircuit />}>
+        {isDemo && (
+          <Chip tone="warning" title="Erfundene Beispieldaten. Eigenen Vault in .env unter VAULT_PATH eintragen.">
+            Demo-Vault
+          </Chip>
+        )}
+        <span className="tabular hidden text-xs text-fg-3 sm:inline">
+          {notes.length} Notizen · {counts.openTasks} offene Aufgaben
+        </span>
+      </PageHeader>
+
+      <div className="flex min-h-0 flex-1">
+        <section
+          className={cn(
+            '@container flex min-h-0 w-full flex-col border-r md:w-[380px] md:shrink-0 xl:w-[440px]',
+            selected && 'hidden md:flex',
+          )}
+          aria-label="Notizen"
+        >
+          <div className="space-y-3 border-b p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+              <Input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Im Vault suchen …"
+                aria-label="Im Vault suchen"
+                className="h-8 pr-14 pl-8 text-ui"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-fg-3 hover:text-fg"
+                  aria-label="Suche leeren"
+                >
+                  <X className="size-3.5" />
+                </button>
+              ) : (
+                <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line-strong px-1.5 font-mono text-[10px] text-fg-3">
+                  /
+                </kbd>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Nach Typ filtern">
+              <ChipButton aria-pressed={filter === null} onClick={() => setFilter(null)} count={notes.length}>
+                Alle
+              </ChipButton>
+              {counts.types.map(([type, count]) => (
+                <ChipButton
+                  key={type}
+                  aria-pressed={filter === type}
+                  onClick={() => setFilter(filter === type ? null : type)}
+                  count={count}
+                  dot={typeColor(type === NO_TYPE ? null : type)}
+                >
+                  {typeLabel(type === NO_TYPE ? null : type)}
+                </ChipButton>
+              ))}
+              {counts.cleanup > 0 && (
+                <ChipButton
+                  aria-pressed={filter === CLEANUP}
+                  onClick={() => setFilter(filter === CLEANUP ? null : CLEANUP)}
+                  count={counts.cleanup}
+                  className={cn(filter !== CLEANUP && 'text-warning')}
+                >
+                  Aufräumen
+                </ChipButton>
+              )}
+            </div>
+          </div>
+          <NoteList
+            notes={visible}
+            selected={selected}
+            onSelect={setSelected}
+            flash={flash}
+            searching={searchHits !== null}
+            emptyText={searchHits ? `Keine Treffer für „${query.trim()}“` : 'Keine Notizen in dieser Auswahl'}
+          />
+        </section>
+
+        <section className={cn('min-h-0 min-w-0 flex-1', !selected && 'hidden md:block')} aria-label="Notiz">
+          {selected ? (
+            <NoteDetailPanel path={selected} revision={revision} onOpen={setSelected} onClose={() => setSelected(null)} />
+          ) : (
+            <EmptyState icon={<BrainCircuit />} title="Wähle links eine Notiz" className="h-full">
+              {notes.length} Notizen im Index{counts.cleanup ? `, ${counts.cleanup} davon unvollständig („Aufräumen“)` : ''}.
+              Änderungen in Obsidian erscheinen hier ohne Neuladen.
+            </EmptyState>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

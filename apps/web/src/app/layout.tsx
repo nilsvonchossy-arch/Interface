@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { GeistMono } from 'geist/font/mono';
-import { GeistSans } from 'geist/font/sans';
+import { cookies } from 'next/headers';
+import { ThemeProvider } from '@/components/theme-provider';
+import { COOKIE, parseAccent } from '@/lib/prefs';
+import { mono, sans } from './fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -10,15 +12,19 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#121216' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f0f12' },
     { media: '(prefers-color-scheme: light)', color: '#fcfcfd' },
   ],
+  viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const accent = parseAccent((await cookies()).get(COOKIE.accent)?.value);
   return (
-    <html lang="de" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="min-h-dvh font-sans">{children}</body>
+    <html lang="de" data-accent={accent} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <body className="min-h-dvh font-sans">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }

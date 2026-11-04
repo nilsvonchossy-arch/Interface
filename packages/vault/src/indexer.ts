@@ -345,7 +345,9 @@ export class VaultIndex {
   }
 
   setMeta(key: string, value: string): void {
-    this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+    this.db
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .run(key, value);
   }
 
   getMetaValue(key: string): string | undefined {
@@ -360,7 +362,9 @@ export class VaultIndex {
     }[];
     const byType: Record<string, number> = {};
     for (const r of byTypeRows) byType[r.type || 'ohne Typ'] = r.c;
-    const openTasks = (this.db.prepare(`SELECT COUNT(*) AS c FROM tasks WHERE status IN ('open', 'in-progress')`).get() as { c: number }).c;
+    const openTasks = (
+      this.db.prepare(`SELECT COUNT(*) AS c FROM tasks WHERE status IN ('open', 'in-progress')`).get() as { c: number }
+    ).c;
     const issues = (this.db.prepare(`SELECT COUNT(*) AS c FROM notes WHERE issues != '[]'`).get() as { c: number }).c;
     return { notes, byType, openTasks, issues };
   }

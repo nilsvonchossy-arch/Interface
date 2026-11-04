@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['better-sqlite3', 'chokidar'],
   // Ohne Telemetrie-Hinweis und ohne „X-Powered-By“.
   poweredByHeader: false,
+  // Kein schwebendes Next-Symbol über der Sidebar. Fehler zeigt Next trotzdem an.
+  devIndicators: false,
 };
 
 export default nextConfig;

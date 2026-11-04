@@ -6,15 +6,19 @@ der Plan.
 
 ## Stand
 
-- Phase 0 (Fundament) umgesetzt: `/brain` listet den Vault live, Volltextsuche, Aufräumen-Liste, Detailansicht.
-- Nächste Phase: 1 (Design System und App-Shell). Vorher offene Fragen und 🟡-Vorschläge in IDEEN.md klären.
+- Phase 0 (Fundament): `/brain` listet den Vault live, Volltextsuche, Aufräumen-Liste, Detailansicht.
+- Phase 1 (Design System und App-Shell): Tokens, Kernkomponenten, Styleguide `/design`, Sidebar, KI-Dock als
+  Platzhalter, Befehlspalette, Heute-Screen mit Beispieldaten, Platzhalter für die übrigen Screens.
+- Nächste Phase: 2 (Vault-Module). Braucht den Windows-PC mit dem echten Vault (siehe IDEEN.md, Abschnitt 6).
 
 ## Befehle
 
 ```
 pnpm install
-pnpm dev        # http://localhost:3000/brain
-pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build
+pnpm dev        # http://localhost:3000
+pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build | pnpm format
+pnpm screens                              # Abnahme-Screenshots nach docs/screens/
+pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 ```
 
 ## Aufbau
@@ -22,9 +26,17 @@ pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build
 - `packages/vault`: liest den Vault. `parse.ts` (Frontmatter, Titel, Tags, Links, Aufgaben), `tasks.ts`
   (Obsidian Tasks und Dataview), `schema.ts` (Pflichtfelder je Typ mit Zod, Liste „Aufräumen“), `ignore.ts`
   (`.cortexignore`), `indexer.ts` (SQLite mit FTS5), `vault.ts` (Scan, chokidar-Watcher, Ereignisse).
-- `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui. `src/lib/vault.ts` hält einen
-  Vault-Service pro Server-Prozess. API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]`,
-  `/api/tasks`, `/api/events` (SSE). Seite `/brain`. E2E-Tests in `apps/web/e2e/`.
+- `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
+  - Design System: Tokens in `src/app/globals.css` (Farben, drei Akzente über `data-accent`, Schrift, Radien),
+    Federn in `src/design/motion.ts`, Komponenten in `src/components/ui/`, Übersicht unter `/design`.
+  - App-Shell: `src/components/shell/` (Sidebar, KI-Dock, Befehlspalette, Handy-Leiste, Tastenkürzel).
+    UI-Zustand in Zustand (`src/lib/ui-store.tsx`), Startwerte aus Cookies. Eine SSE-Verbindung für die
+    ganze App (`src/lib/vault-events.tsx`).
+  - Screens unter `src/app/(app)/`: Heute (`page.tsx`, Beispieldaten aus `src/mocks/heute.ts`), `brain/`,
+    `design/`, Platzhalter über `[screen]/` mit den Angaben aus `components/shell/nav.ts`.
+  - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess. API: `/api/notes` (Liste, `?q=` Suche),
+    `/api/notes/[...path]`, `/api/tasks`, `/api/events` (SSE).
+  - Tests in `apps/web/e2e/` (Playwright, axe). Screenshots über das Projekt `screens`.
 - `demo-vault/`: frei erfundene Daten. Gilt, wenn `VAULT_PATH` fehlt.
 - Index liegt in `.cortex/` (gitignored, nie im Vault, jederzeit löschbar).
 
@@ -39,16 +51,23 @@ pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build
 - Keine Secrets im Client oder im Vault. Der Claude-Schlüssel heißt `CORTEX_CLAUDE_KEY` und wird explizit an
   den Client übergeben. `ANTHROPIC_API_KEY` nie setzen, weder im Code noch in `.env` noch im Terminal.
 - Keine echten Vault-Inhalte ins Repo. Testdaten nur erfunden (Demo-Vault oder Testordner im Temp-Verzeichnis).
-- UI nur mit Komponenten aus dem Design System (ab Phase 1).
+- UI nur mit Komponenten aus dem Design System. Neue Farben nur als Token in `globals.css`, Text mit
+  mindestens 4,5:1 Kontrast in hell und dunkel und in allen drei Akzenten.
+- Klassen über `cn()` zusammenführen. Neue eigene Tailwind-Größen in `src/lib/utils.ts` bei tailwind-merge
+  eintragen, sonst verschwinden sie.
+- Inhalt beim ersten Laden nicht unsichtbar starten lassen (LCP). Einblenden nur bei Navigation.
+- Selten genutzte Teile (Palette, Overlays) mit `next/dynamic` erst bei Bedarf laden.
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
 - Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.
 
 ## Definition of Done
 
-typecheck, lint und Tests grün. Bei UI zusätzlich Playwright-Screenshots geprüft.
+typecheck, lint und Tests grün. Bei UI zusätzlich Playwright-Screenshots geprüft, axe ohne Fehler,
+Lighthouse ab 90.
 
 ## Versionen
 
 Node ≥ 22.22 (chokidar 6), pnpm 10, TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
-ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63.
+ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63,
+motion 14 (früher Framer Motion), cmdk 1, next-themes, Zustand 5, Prettier 3.
