@@ -18,7 +18,7 @@ siehst, und zeigt dir per Text oder Stimme Charts, Bilder und Videos.
 
 ## Starten
 
-Voraussetzungen: Node 22.22 oder neuer, pnpm 10 (`corepack enable`).
+Voraussetzungen: Node 22.22 oder neuer, pnpm 10. Auf Windows Schritt für Schritt: [docs/EINRICHTUNG-WINDOWS.md](docs/EINRICHTUNG-WINDOWS.md).
 
 ```bash
 pnpm install
