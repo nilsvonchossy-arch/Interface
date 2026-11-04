@@ -3,10 +3,13 @@
 import type { NoteSummary, SearchHit } from '@cortex/vault';
 import { BrainCircuit, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsFirstLoad } from '@/components/shell/app-shell';
 import { PageHeader } from '@/components/shell/page-header';
-import { Chip, ChipButton } from '@/components/ui/chip';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { PillTabs, type PillOption } from '@/components/ui/pill-tabs';
 import { isTyping } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { useVaultEvent } from '@/lib/vault-events';
@@ -15,6 +18,7 @@ import { NoteDetailPanel } from './note-detail';
 import { NoteList } from './note-list';
 
 const CLEANUP = '__aufraeumen__';
+const ALL = '__alle__';
 
 interface Props {
   initialNotes: NoteSummary[];
@@ -60,6 +64,19 @@ export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
         break;
     }
   });
+
+  // Nach einem Wechsel frisch laden: Die Seite kann aus dem Vorab-Laden der Sidebar stammen (bis 60 s alt).
+  // Beim ersten Laden kommt sie direkt vom Server und ist aktuell.
+  const firstLoad = useIsFirstLoad();
+  useEffect(() => {
+    if (firstLoad) return;
+    const ctrl = new AbortController();
+    fetch('/api/notes', { signal: ctrl.signal, cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ notes: NoteSummary[] }>) : null))
+      .then((d) => d && setNotes(d.notes))
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [firstLoad]);
 
   // Aufleuchten nach 2 s wieder entfernen.
   useEffect(() => {
@@ -133,101 +150,98 @@ export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
     return base.filter((n) => (n.type ?? NO_TYPE) === filter);
   }, [searchHits, notes, filter]);
 
+  const filterOptions: PillOption[] = [
+    { value: ALL, label: 'Alle', count: notes.length },
+    ...counts.types.map(([type, count]) => ({
+      value: type,
+      label: typeLabel(type === NO_TYPE ? null : type),
+      count,
+      dot: typeColor(type === NO_TYPE ? null : type),
+    })),
+    ...(counts.cleanup > 0 ? [{ value: CLEANUP, label: 'Aufräumen', count: counts.cleanup, dot: 'var(--warning)' }] : []),
+  ];
+
   return (
-    <>
-      <PageHeader title="Brain" icon={<BrainCircuit />}>
+    <div className="flex h-full min-h-0 flex-col px-4 pt-6 pb-28 md:px-6 md:pb-6 lg:pr-2">
+      <PageHeader title="Brain" subtitle={`${notes.length} Notizen · ${counts.openTasks} offene Aufgaben`}>
         {isDemo && (
           <Chip tone="warning" title="Erfundene Beispieldaten. Eigenen Vault in .env unter VAULT_PATH eintragen.">
             Demo-Vault
           </Chip>
         )}
-        <span className="tabular hidden text-xs text-fg-3 sm:inline">
-          {notes.length} Notizen · {counts.openTasks} offene Aufgaben
-        </span>
       </PageHeader>
 
-      <div className="flex min-h-0 flex-1">
-        <section
+      <div className="flex min-h-0 flex-1 gap-5">
+        <Card
+          index={0}
+          aria-label="Notizen"
           className={cn(
-            '@container flex min-h-0 w-full flex-col border-r md:w-[380px] md:shrink-0 xl:w-[440px]',
+            '@container min-h-0 w-full overflow-hidden md:w-[380px] md:shrink-0 xl:w-[420px]',
             selected && 'hidden md:flex',
           )}
-          aria-label="Notizen"
         >
-          <div className="space-y-3 border-b p-3">
+          <div className="reveal-in-card space-y-3 px-4 pt-4 pb-3" style={{ '--j': 0 } as React.CSSProperties}>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
               <Input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Im Vault suchen …"
                 aria-label="Im Vault suchen"
-                className="h-8 pr-14 pl-8 text-ui"
+                className="pr-14 pl-10 text-ui"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-fg-3 hover:text-fg"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-fg-3 hover:text-fg"
                   aria-label="Suche leeren"
                 >
                   <X className="size-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line-strong px-1.5 font-mono text-[10px] text-fg-3">
+                <kbd className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 rounded-md border border-line-strong px-1.5 text-[10px] text-fg-3">
                   /
                 </kbd>
               )}
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Nach Typ filtern">
-              <ChipButton aria-pressed={filter === null} onClick={() => setFilter(null)} count={notes.length}>
-                Alle
-              </ChipButton>
-              {counts.types.map(([type, count]) => (
-                <ChipButton
-                  key={type}
-                  aria-pressed={filter === type}
-                  onClick={() => setFilter(filter === type ? null : type)}
-                  count={count}
-                  dot={typeColor(type === NO_TYPE ? null : type)}
-                >
-                  {typeLabel(type === NO_TYPE ? null : type)}
-                </ChipButton>
-              ))}
-              {counts.cleanup > 0 && (
-                <ChipButton
-                  aria-pressed={filter === CLEANUP}
-                  onClick={() => setFilter(filter === CLEANUP ? null : CLEANUP)}
-                  count={counts.cleanup}
-                  className={cn(filter !== CLEANUP && 'text-warning')}
-                >
-                  Aufräumen
-                </ChipButton>
-              )}
-            </div>
+            <PillTabs
+              label="Nach Typ filtern"
+              options={filterOptions}
+              value={filter ?? ALL}
+              onChange={(v) => setFilter(v === ALL ? null : v)}
+            />
           </div>
-          <NoteList
-            notes={visible}
-            selected={selected}
-            onSelect={setSelected}
-            flash={flash}
-            searching={searchHits !== null}
-            emptyText={searchHits ? `Keine Treffer für „${query.trim()}“` : 'Keine Notizen in dieser Auswahl'}
-          />
-        </section>
+          <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 1 } as React.CSSProperties}>
+            <NoteList
+              notes={visible}
+              selected={selected}
+              onSelect={setSelected}
+              flash={flash}
+              searching={searchHits !== null}
+              emptyText={searchHits ? `Keine Treffer für „${query.trim()}“` : 'Keine Notizen in dieser Auswahl'}
+            />
+          </div>
+        </Card>
 
-        <section className={cn('min-h-0 min-w-0 flex-1', !selected && 'hidden md:block')} aria-label="Notiz">
-          {selected ? (
-            <NoteDetailPanel path={selected} revision={revision} onOpen={setSelected} onClose={() => setSelected(null)} />
-          ) : (
-            <EmptyState icon={<BrainCircuit />} title="Wähle links eine Notiz" className="h-full">
-              {notes.length} Notizen im Index{counts.cleanup ? `, ${counts.cleanup} davon unvollständig („Aufräumen“)` : ''}.
-              Änderungen in Obsidian erscheinen hier ohne Neuladen.
-            </EmptyState>
-          )}
-        </section>
+        <Card
+          index={1}
+          aria-label="Notiz"
+          className={cn('min-h-0 min-w-0 flex-1 overflow-hidden', !selected && 'hidden md:flex')}
+        >
+          <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 0 } as React.CSSProperties}>
+            {selected ? (
+              <NoteDetailPanel path={selected} revision={revision} onOpen={setSelected} onClose={() => setSelected(null)} />
+            ) : (
+              <EmptyState icon={<BrainCircuit />} title="Wähle links eine Notiz" className="h-full">
+                {notes.length} Notizen im Index{counts.cleanup ? `, ${counts.cleanup} davon unvollständig („Aufräumen“)` : ''}.
+                Änderungen in Obsidian erscheinen hier ohne Neuladen.
+              </EmptyState>
+            )}
+          </div>
+        </Card>
       </div>
-    </>
+    </div>
   );
 }

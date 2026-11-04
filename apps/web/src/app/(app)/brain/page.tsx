@@ -1,7 +1,7 @@
 import type { NoteSummary } from '@cortex/vault';
 import type { Metadata } from 'next';
-import { BrainCircuit } from 'lucide-react';
-import { PageHeader } from '@/components/shell/page-header';
+import { PageHeader, PageScroll } from '@/components/shell/page-header';
+import { Card, CardContent } from '@/components/ui/card';
 import { getVault, vaultConfig, VaultNotFoundError } from '@/lib/vault';
 import { BrainView } from './brain-view';
 
@@ -29,25 +29,27 @@ export default async function BrainPage({ searchParams }: PageProps<'/brain'>) {
 function VaultProblem({ error, vaultPath }: { error: unknown; vaultPath: string }) {
   const missing = error instanceof VaultNotFoundError;
   return (
-    <>
-      <PageHeader title="Brain" icon={<BrainCircuit />} />
-      <div className="mx-auto flex max-w-lg flex-1 flex-col justify-center gap-3 px-6">
-        <p className="text-sm font-medium text-warning">
-          {missing ? 'Vault nicht gefunden' : 'Vault konnte nicht gelesen werden'}
-        </p>
-        <h2 className="text-xl font-semibold">Cortex braucht einen Vault</h2>
-        <p className="text-sm leading-relaxed text-fg-2">
-          {missing ? (
-            <>
-              Unter <code className="font-mono text-fg">{vaultPath}</code> liegt kein Ordner. Trag in der{' '}
-              <code className="font-mono text-fg">.env</code> im Repo den Pfad zu deinem Obsidian-Vault ein (
-              <code className="font-mono text-fg">VAULT_PATH=…</code>) oder lass die Zeile weg, um den Demo-Vault zu nutzen.
-            </>
-          ) : (
-            String(error)
-          )}
-        </p>
-      </div>
-    </>
+    <PageScroll>
+      <PageHeader title="Brain" />
+      <Card index={0} className="max-w-xl">
+        <CardContent className="space-y-3 py-6">
+          <p className="text-sm font-medium text-warning-fg">
+            {missing ? 'Vault nicht gefunden' : 'Vault konnte nicht gelesen werden'}
+          </p>
+          <h2 className="text-xl font-semibold">Cortex braucht einen Vault</h2>
+          <p className="text-sm leading-relaxed text-fg-2">
+            {missing ? (
+              <>
+                Unter <code className="font-mono text-fg">{vaultPath}</code> liegt kein Ordner. Trag in der{' '}
+                <code className="font-mono text-fg">.env</code> im Repo den Pfad zu deinem Obsidian-Vault ein (
+                <code className="font-mono text-fg">VAULT_PATH=…</code>) oder lass die Zeile weg, um den Demo-Vault zu nutzen.
+              </>
+            ) : (
+              String(error)
+            )}
+          </p>
+        </CardContent>
+      </Card>
+    </PageScroll>
   );
 }

@@ -106,15 +106,30 @@ der Demo-Vault bleibt beschreibbar).
 
 ## 4. Aus Phase 1
 
-- **P1 🟡 Akzentfarbe festlegen.** Drei Varianten sind eingebaut: Indigo (Standard), Koralle, Mint. Umschalten
-  über `/design`, die Befehlspalette (`Akzentfarbe …`) oder die Screenshots in `docs/screens/phase-1/`. Die
-  Wahl wird gespeichert. Sobald du dich entschieden hast, fliegen die anderen beiden raus (oder bleiben als
-  Einstellung, wenn dir das gefällt).
+- **P1 ✅ Akzentfarbe: Lavendel** aus der Design-Vorlage (4.11.). Die Auswahl Indigo/Koralle/Mint ist entfernt.
 - **P2 ✅** Zeitzone für Begrüßung und Termine: `CORTEX_TIMEZONE`, Standard `Europe/Vienna`.
 - **P3 ✅** Der Heute-Screen ist mit „Beispieldaten“ markiert. Die Typen in `src/mocks/heute.ts` bleiben,
   wenn ab Phase 2/3/6 echte Daten kommen.
 - **P4 💡 Persönliche Anrede** wie im Lagebild („Guten Morgen, …“), einstellbar statt im Code.
 - **P5 💡 Kurzbefehle zum Lernen:** `?` zeigt alle Tastenkürzel als Übersicht.
+
+### Design-Vorlage „Dashboard V18“ (4.11.), übertragen am 4./5.11.
+
+Details in [DESIGN.md](DESIGN.md). Was sinngemäß übertragen wurde, weil die App Vorrang hat:
+
+- **V1 ✅** Hell ist jetzt Standard (Plan sagte dark-first). Dunkel bleibt wählbar und ist sinngemäß übertragen.
+- **V2 ✅** Sidebar ist immer die schmale Pill. Das Einklappen (`[`) entfällt. Unten statt Einstellungen/Logout:
+  Suche, KI, Hell/Dunkel, Styleguide (Cortex hat keine Anmeldung). Live-Status als Punkt am Logo.
+- **V3 ✅** Meta-Text dunkler als in der Vorlage (Kontrast 4,5:1), ebenso Akzent-Text und Text auf dem Lavendel-Knopf.
+- **V4 ✅** KI-Dock bleibt rechts als schwebende weiße Karte (in der Vorlage sitzen dort Kalender und Updates).
+  Kalender-Wochenleiste und dunkle Akzentkarte stehen deshalb im Heute-Screen.
+- **V5 ✅** Indikatoren gleiten per CSS (`translate`, 420 ms Expo-Kurve), nicht per Feder in einer
+  Animationsbibliothek. Die Vorlage nennt das als gleichwertigen Ersatz, Lighthouse bleibt so über 90.
+- **V6 ✅** Befehlspalette öffnet ohne Animation (Emil Kowalski: Tastatur-Aktionen nie animieren). Keine Glas-Flächen mehr.
+- **V7 ✅** Seiten werden über die Sidebar vorab geladen (`prefetch`, höchstens 60 s alt), damit der Seitenwechsel
+  sofort beginnt. Das Brain lädt nach einem Wechsel zusätzlich frisch.
+- **V8 💡** Echtes 3D-Objekt oder Illustration statt der Verlaufs-Blüte im Banner.
+- **V9 💡** Donut für den Vault im Brain (Notizen nach Typ) und Balken für „erledigt pro Wochentag“, sobald echte Daten da sind.
 
 ## 5. Ideen (Inspiration, nichts davon ist geplant)
 
@@ -164,5 +179,6 @@ der Demo-Vault bleibt beschreibbar).
 - Next.js 16 legt `apps/web/AGENTS.md` an: Hinweise für KI-Agenten zu geänderten Next-APIs. Bleibt im Repo.
 - TypeScript 6 statt 7, weil typescript-eslint TypeScript 7 noch nicht unterstützt. ESLint 9 wegen eslint-config-next.
 - `/api/tasks` gibt es schon jetzt (alle Aufgaben, nach Fälligkeit). Das ist billig und bereitet Todos und KI-Tools vor.
-- Phase 1: Styleguide `/design` statt Storybook (A5). „Framer Motion“ heißt inzwischen `motion`. Die
+- Phase 1: Styleguide `/design` statt Storybook (A5). Bewegung per CSS statt Framer Motion (V5). Die
   Befehlspalette sucht schon live im Vault. Platzhalter-Seiten zeigen für jeden Screen, was in welcher Phase kommt.
+- Nebenbei behoben: Bei zwei Notizen gleichen Namens hing das Linkziel von der Einlese-Reihenfolge ab.

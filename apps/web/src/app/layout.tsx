@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
-import { COOKIE, parseAccent } from '@/lib/prefs';
 import { mono, sans } from './fonts';
 import './globals.css';
 
@@ -12,17 +10,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0f0f12' },
-    { media: '(prefers-color-scheme: light)', color: '#fcfcfd' },
+    { media: '(prefers-color-scheme: light)', color: '#ece7ed' },
+    { media: '(prefers-color-scheme: dark)', color: '#121015' },
   ],
   viewportFit: 'cover',
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const accent = parseAccent((await cookies()).get(COOKIE.accent)?.value);
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="de" data-accent={accent} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
-      <body className="min-h-dvh font-sans">
+    <html lang="de" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      {/* intro-bg: Hintergrund blendet beim ersten Laden ein (Vorlage 4.3, 0–100 ms) */}
+      <body className="intro-bg min-h-dvh font-sans">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

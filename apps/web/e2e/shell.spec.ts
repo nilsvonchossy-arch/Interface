@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 test('Heute zeigt Begrüßung, Beispieldaten-Hinweis und die Karten', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 2, name: /Guten (Morgen|Tag|Abend)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Guten (Morgen|Tag|Abend)/ })).toBeVisible();
   await expect(page.getByText('Beispieldaten')).toBeVisible();
   for (const title of [
     'Top 3 für heute',
@@ -29,7 +29,7 @@ test('Befehlspalette: Notiz suchen und im Brain öffnen', async ({ page }) => {
   await expect(hit).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/brain\?note=/);
-  await expect(page.getByTestId('note-detail').getByRole('heading', { level: 1 })).toHaveText('Zettelkasten');
+  await expect(page.getByTestId('note-detail').getByRole('heading', { level: 2 })).toHaveText('Zettelkasten');
 });
 
 test('Tastenkürzel G dann T öffnet Todos (Platzhalter mit Phase)', async ({ page }) => {
@@ -54,21 +54,28 @@ test('KI-Dock schließt und öffnet sich, der Zustand bleibt nach dem Neuladen',
   await expect(dock.getByText('Frag mich etwas über deinen Vault.')).toBeVisible();
 });
 
-test('Hell/Dunkel und Akzentfarbe wechseln und bleiben gespeichert', async ({ page }) => {
+test('Hell/Dunkel wechselt und bleibt gespeichert (Standard hell wie in der Vorlage)', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');
-  await expect(html).toHaveClass(/dark/);
+  await expect(html).toHaveClass(/light/);
   await page.getByRole('button', { name: 'Hell oder dunkel umschalten' }).click();
-  await expect(html).toHaveClass(/light/);
-
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.getByRole('combobox').fill('koralle');
-  await page.keyboard.press('Enter');
-  await expect(html).toHaveAttribute('data-accent', 'koralle');
-
+  await expect(html).toHaveClass(/dark/);
   await page.reload();
-  await expect(html).toHaveClass(/light/);
-  await expect(html).toHaveAttribute('data-accent', 'koralle');
+  await expect(html).toHaveClass(/dark/);
+});
+
+test('Sidebar: Indikator wandert sofort beim Klick, Tooltip beim Hover', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('live-status')).toHaveAttribute('data-state', 'live');
+  const brain = page.locator('aside nav a[aria-label="Brain"]');
+  await brain.hover();
+  const tooltip = page.locator('aside [role="tooltip"]', { hasText: /^Brain$/ });
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await brain.click();
+  await expect(brain).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/\/brain$/);
+  // Genau ein Indikator und eine Notch, am aktiven Eintrag
+  await expect(page.locator('aside [aria-current="page"]')).toHaveCount(1);
 });
 
 test('Platzhalter-Screens und 404', async ({ page }) => {

@@ -1,37 +1,54 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { Card } from './card';
 
-// Kennzahl-Kachel: Label, Wert, Zusatz (Trend oder Kontext).
+// Kennzahl-Karte (Vorlage B): kleines Icon im Lavendel-Kreis, Label, große Zahl (46 px, tabular).
 function Stat({
   label,
+  icon,
   value,
   hint,
   trend,
+  index = 0,
   className,
+  children,
 }: {
   label: string;
+  icon?: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
   trend?: 'up' | 'down' | 'flat';
+  index?: number;
   className?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1 rounded-xl border bg-surface px-4 py-3', className)}>
-      <span className="text-xs text-fg-3">{label}</span>
-      <span className="tabular text-2xl font-semibold tracking-tight">{value}</span>
-      {hint && (
-        <span
-          className={cn(
-            'text-xs',
-            trend === 'up' && 'text-success',
-            trend === 'down' && 'text-danger',
-            (!trend || trend === 'flat') && 'text-fg-3',
+    <Card index={index} className={cn('min-h-40 px-6 py-5', className)}>
+      <div className="reveal-in-card flex items-center gap-2 text-ui text-fg-2" style={{ '--j': 0 } as React.CSSProperties}>
+        {icon && (
+          <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-accent-fg [&_svg]:size-3.5">
+            {icon}
+          </span>
+        )}
+        {label}
+      </div>
+      <div className="reveal-in-card mt-3 flex items-end justify-between gap-4" style={{ '--j': 1 } as React.CSSProperties}>
+        <div className="min-w-0">
+          <div className="tabular text-metric font-semibold whitespace-nowrap">{value}</div>
+          {hint && (
+            <p
+              className={cn(
+                'mt-2 text-xs',
+                trend === 'up' ? 'text-success-fg' : trend === 'down' ? 'text-danger-fg' : 'text-fg-3',
+              )}
+            >
+              {hint}
+            </p>
           )}
-        >
-          {hint}
-        </span>
-      )}
-    </div>
+        </div>
+        {children}
+      </div>
+    </Card>
   );
 }
 

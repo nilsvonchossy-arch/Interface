@@ -12,7 +12,7 @@ function Kbd({ keys, className }: { keys: string[]; className?: string }) {
       {keys.map((k) => (
         <kbd
           key={k}
-          className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-surface-2/60 px-1 font-sans text-[10px] font-medium text-fg-3"
+          className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line-strong px-1 font-sans text-[10px] font-medium text-fg-3"
         >
           {k === 'mod' ? (mac ? '⌘' : 'Strg') : k}
         </kbd>

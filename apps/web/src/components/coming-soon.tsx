@@ -1,42 +1,58 @@
 import Link from 'next/link';
 import { ArrowRight, CircleDashed } from 'lucide-react';
-import { Chip } from '@/components/ui/chip';
-import { PageHeader } from '@/components/shell/page-header';
+import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { SCREENS } from '@/components/shell/nav';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 
 /** Platzhalter-Seite: zeigt, was der Screen in welcher Phase bekommt. */
 export function ComingSoon({ screenId }: { screenId: string }) {
   const screen = SCREENS.find((s) => s.id === screenId)!;
   const Icon = screen.icon;
   return (
-    <>
-      <PageHeader title={screen.label} icon={<Icon />}>
+    <PageScroll>
+      <PageHeader title={screen.label} subtitle={`${screen.description}.`}>
         <Chip tone="accent">Phase {screen.phase}</Chip>
       </PageHeader>
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-xl flex-col items-start gap-6 px-6 py-14 md:py-20">
-          <div className="flex size-12 items-center justify-center rounded-xl border bg-surface">
-            <Icon className="size-6 text-accent-fg" aria-hidden />
-          </div>
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">
+      <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <Card index={0}>
+          <CardHeader className="gap-4 pt-6">
+            <span
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lavender-soft text-ink"
+              aria-hidden
+            >
+              <Icon className="size-5" />
+            </span>
+            <h2 className="text-lg font-semibold tracking-[-0.01em]">
               {screen.label} kommt in Phase {screen.phase}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-fg-2">{screen.description}.</p>
-          </div>
-          <ul className="w-full space-y-2">
-            {screen.plan.map((item) => (
-              <li key={item} className="flex items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-ui text-fg-2">
-                <CircleDashed className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden />
-                {item}
-              </li>
-            ))}
-          </ul>
-          <Link href="/brain" className="flex items-center gap-1.5 text-ui text-accent-fg hover:underline">
-            Bis dahin: alle Notizen im Brain <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
+          </CardHeader>
+          <CardContent className="pb-6">
+            <ul className="space-y-2">
+              {screen.plan.map((item) => (
+                <li key={item} className="flex items-start gap-3 rounded-tile bg-surface-2 px-4 py-3 text-sm text-fg-2">
+                  <CircleDashed className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+        <Card index={1} className="justify-between">
+          <CardContent className="space-y-2 pt-6">
+            <p className="text-sm font-semibold">Bis dahin</p>
+            <p className="text-sm text-fg-3">Alle Notizen, Aufgaben und Links aus dem Vault stehen schon im Brain.</p>
+          </CardContent>
+          <CardContent className="pb-6" style={{ '--j': 2 } as React.CSSProperties}>
+            <Link
+              href="/brain"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-fg transition-[scale] duration-150 active:scale-97"
+            >
+              Zum Brain <ArrowRight className="size-4" />
+            </Link>
+          </CardContent>
+        </Card>
       </div>
-    </>
+    </PageScroll>
   );
 }

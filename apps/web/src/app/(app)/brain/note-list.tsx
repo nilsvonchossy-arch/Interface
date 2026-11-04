@@ -36,11 +36,11 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
   const now = useNow();
 
   if (notes.length === 0) {
-    return <p className="px-4 py-10 text-center text-sm text-fg-2">{emptyText}</p>;
+    return <p className="px-4 py-10 text-center text-sm text-fg-3">{emptyText}</p>;
   }
 
   return (
-    <ul className="min-h-0 flex-1 overflow-y-auto" data-testid="note-list">
+    <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-3" data-testid="note-list">
       {notes.map((note) => {
         const snippet = 'snippet' in note ? note.snippet : null;
         return (
@@ -51,8 +51,8 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
               data-path={note.path}
               aria-current={selected === note.path ? 'true' : undefined}
               className={cn(
-                'block w-full border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60',
-                selected === note.path && 'bg-surface-2 hover:bg-surface-2',
+                'block w-full rounded-tile px-3 py-2.5 text-left transition-colors duration-150 hover:bg-surface-2',
+                selected === note.path && 'bg-accent-soft hover:bg-accent-soft',
                 flash[note.path] && 'cortex-flash',
               )}
             >
@@ -65,7 +65,7 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
                 <span className="truncate text-sm font-medium">{note.title}</span>
                 {note.issues.length > 0 && (
                   <span
-                    className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-warning"
+                    className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-warning-fg"
                     title={note.issues.join('\n')}
                   >
                     <CircleDashed className="size-3" />

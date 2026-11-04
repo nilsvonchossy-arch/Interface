@@ -1,30 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { warmUp } from './warmup';
 
 // axe-Prüfung (WCAG 2.1 AA) für die wichtigsten Seiten, hell und dunkel.
 // Fehler der Stufen „serious“ und „critical“ lassen den Test scheitern.
 
 const PAGES = ['/', '/brain', '/design', '/todos'];
 
-// Im Entwicklungsmodus kompiliert Next jede Seite beim ersten Aufruf und lädt sie dabei neu.
-// Einmal vorab aufrufen, damit die Prüfung nicht mitten in diesen Neustart fällt.
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
-  const page = await browser.newPage();
-  for (const path of PAGES) {
-    // Der erste Aufruf kann vom Neuladen im Entwicklungsmodus abgebrochen werden: dann noch einmal.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        await page.goto(path, { waitUntil: 'load' });
-        await page.locator('#inhalt').waitFor();
-        await page.waitForTimeout(1500);
-        break;
-      } catch {
-        await page.waitForTimeout(1000);
-      }
-    }
-  }
-  await page.close();
+  await warmUp(browser, PAGES);
 });
 
 for (const theme of ['dark', 'light'] as const) {

@@ -5,6 +5,7 @@ siehst, und zeigt dir per Text oder Stimme Charts, Bilder und Videos.
 
 - Bauplan: [docs/PLAN.md](docs/PLAN.md)
 - Vorschläge und Ideen: [docs/IDEEN.md](docs/IDEEN.md)
+- Design (Look, Sidebar, Bewegung): [docs/DESIGN.md](docs/DESIGN.md)
 - Regeln für Claude Code: [CLAUDE.md](CLAUDE.md)
 
 ## Stand
@@ -12,7 +13,7 @@ siehst, und zeigt dir per Text oder Stimme Charts, Bilder und Videos.
 | Phase | Inhalt | Status |
 |---|---|---|
 | 0 | Fundament: Monorepo, Vault-Index, `/brain` live | ✅ umgesetzt, Gate-Test grün |
-| 1 | Design System und App-Shell: Tokens, Komponenten, Styleguide `/design`, Sidebar, KI-Dock (Platzhalter), Befehlspalette, Heute-Screen mit Beispieldaten | ✅ umgesetzt, Gate geprüft (Screenshots in [docs/screens/phase-1](docs/screens/phase-1), axe ohne Fehler, Lighthouse 94–97) |
+| 1 | Design System und App-Shell: Tokens, Komponenten, Styleguide `/design`, Sidebar, KI-Dock (Platzhalter), Befehlspalette, Heute-Screen mit Beispieldaten; Look und Bewegung nach der Design-Vorlage ([docs/DESIGN.md](docs/DESIGN.md)) | ✅ umgesetzt, Gate geprüft (Screenshots in [docs/screens/design-v18](docs/screens/design-v18), axe ohne Fehler, Lighthouse 90–93) |
 | 2–8 | Vault-Module, Kalender und GitHub, KI-Kern, Visualisierungen, Agenten, Stimme, Betrieb | offen |
 
 ## Starten
@@ -30,7 +31,7 @@ Ohne `VAULT_PATH` zeigt Cortex den erfundenen Demo-Vault. Mit eigenem Vault: Pfa
 und lässt sich jederzeit löschen.
 
 Kurz ausprobieren: `Strg+K` (Mac: `⌘K`) öffnet die Befehlspalette, `Strg+J` den KI-Dock, `G` dann `B` springt
-ins Brain, `[` klappt die Sidebar ein. Im Brain erscheint eine in Obsidian geänderte Notiz ohne Neuladen.
+ins Brain. Im Brain erscheint eine in Obsidian geänderte Notiz ohne Neuladen.
 
 ## Befehle
 

@@ -24,7 +24,8 @@ export interface HeuteTask {
 
 export interface HeuteStory {
   category: string;
-  color: string;
+  /** Kachelfarbe aus der Vorlage */
+  color: 'lavender' | 'pink' | 'mint' | 'sky';
   place: string;
   /** Teile in [eckigen Klammern] erscheinen in der Akzentfarbe (wie im Lagebild). */
   headline: string;
@@ -43,9 +44,16 @@ export interface HeuteAgent {
 export interface HeuteData {
   dateLabel: string;
   week: number;
+  weekDays: { label: string; date: number; today: boolean; busy: boolean }[];
   greeting: string;
   nowMinutes: number;
-  kpis: { label: string; value: string; hint: string; trend?: 'up' | 'down' | 'flat' }[];
+  /** Nächster Termin: heute, sonst der erste von morgen. */
+  nextEvent: (HeuteEvent & { inMinutes: number; day: 'heute' | 'morgen' }) | null;
+  kpis: {
+    openTasks: { value: number; dueToday: number; overdue: number };
+    goals: { average: number; delta: number; items: { label: string; value: number; quarter: boolean }[] };
+    applications: { value: number; newMatches: number };
+  };
   top3: { text: string; source: string; done: boolean }[];
   events: HeuteEvent[];
   tasks: HeuteTask[];
@@ -120,27 +128,60 @@ export function buildHeute(now = new Date()): HeuteData {
     return { text, note, due, bucket, dueLabel, tags: [], ...extra };
   };
 
+  const nowMinutes = hour * 60 + minute;
+  const events: HeuteEvent[] = [
+    { start: '09:00', end: '10:30', title: 'Vorlesung Investition und Finanzierung', place: 'Hörsaal 3', kind: 'uni' },
+    { start: '12:30', end: '13:00', title: 'Wochenplanung Sauber getestet', kind: 'projekt' },
+    { start: '14:00', end: '15:30', title: 'Lernrunde Statistik', place: 'Bibliothek', kind: 'uni' },
+    { start: '18:30', end: '19:15', title: 'Laufen', place: 'Prater', kind: 'privat' },
+  ];
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const upcoming = events.find((e) => toMin(e.start) > nowMinutes);
+
+  // Wochenleiste Montag bis Sonntag, heute hervorgehoben (Termine an Werktagen als Punkt).
+  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const iso = addDays(today, i - dow);
+    return {
+      label: new Date(`${iso}T12:00:00Z`).toLocaleDateString('de-AT', { weekday: 'short', timeZone: 'UTC' }).replace('.', ''),
+      date: Number(iso.slice(8, 10)),
+      today: i === dow,
+      busy: i < 5,
+    };
+  });
+
   return {
     dateLabel,
     week: isoWeek(today),
+    weekDays,
     greeting,
-    nowMinutes: hour * 60 + minute,
-    kpis: [
-      { label: 'Offene Aufgaben', value: '19', hint: '3 heute fällig · 1 überfällig', trend: 'flat' },
-      { label: 'Quartalsziele', value: '28 %', hint: '+5 Punkte seit letzter Woche', trend: 'up' },
-      { label: 'Bewerbungen', value: '1 laufend', hint: '2 neue Treffer vom Jobfinder', trend: 'flat' },
-    ],
+    nowMinutes,
+    nextEvent: upcoming
+      ? { ...upcoming, inMinutes: toMin(upcoming.start) - nowMinutes, day: 'heute' }
+      : events[0]
+        ? { ...events[0], inMinutes: 24 * 60 - nowMinutes + toMin(events[0].start), day: 'morgen' }
+        : null,
+    kpis: {
+      openTasks: { value: 19, dueToday: 3, overdue: 1 },
+      // Ziele aus dem Demo-Vault; Quartalsziele: Fundament 15 %, Werkstudentenjob 40 % → Schnitt 27,5 %
+      goals: {
+        average: 27.5,
+        delta: 5,
+        items: [
+          { label: 'Basis', value: 15, quarter: true },
+          { label: 'Job', value: 40, quarter: true },
+          { label: 'Kanal', value: 5, quarter: false },
+          { label: 'Leben', value: 60, quarter: false },
+        ],
+      },
+      applications: { value: 1, newMatches: 2 },
+    },
     top3: [
       { text: 'Phase 1 von Cortex abnehmen', source: 'Cortex', done: false },
       { text: 'Präsentation Investition und Finanzierung vorbereiten', source: 'Uni', done: false },
       { text: '30 Minuten Sport', source: 'Daily', done: false },
     ],
-    events: [
-      { start: '09:00', end: '10:30', title: 'Vorlesung Investition und Finanzierung', place: 'Hörsaal 3', kind: 'uni' },
-      { start: '12:30', end: '13:00', title: 'Wochenplanung Sauber getestet', kind: 'projekt' },
-      { start: '14:00', end: '15:30', title: 'Lernrunde Statistik', place: 'Bibliothek', kind: 'uni' },
-      { start: '18:30', end: '19:15', title: 'Laufen', place: 'Prater', kind: 'privat' },
-    ],
+    events,
     tasks: [
       task('Bewerbung Praktikum Strategie abschicken', 'Muster GmbH', -1, { priority: 'high' }),
       task('Vault-Pfad für Cortex festlegen', 'Daily', 0, { priority: 'highest' }),
@@ -157,21 +198,21 @@ export function buildHeute(now = new Date()): HeuteData {
       stories: [
         {
           category: 'Wissenschaft & Klima',
-          color: 'var(--type-daily)',
+          color: 'mint',
           place: 'Klimakonferenz',
           headline: 'Verhandlungen über das [Finanzierungsziel] gehen in die Verlängerung',
           source: 'Beispielquelle',
         },
         {
           category: 'Wirtschaft & Märkte',
-          color: 'var(--type-goal)',
+          color: 'pink',
           place: 'Euroraum',
           headline: 'Notenbank lässt den [Leitzins] unverändert',
           source: 'Beispielquelle',
         },
         {
           category: 'KI & Technologie',
-          color: 'var(--type-project)',
+          color: 'lavender',
           place: 'Brüssel',
           headline: 'Neue [Leitlinien] für KI-Assistenten vorgestellt',
           source: 'Beispielquelle',

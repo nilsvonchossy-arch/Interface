@@ -16,7 +16,7 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="gap-0 rounded-t-2xl p-0 md:hidden">
+      <SheetContent side="bottom" className="gap-0 rounded-t-card p-0 md:hidden">
         <SheetTitle className="px-5 pt-5 text-sm">Alle Screens</SheetTitle>
         <SheetDescription className="sr-only">Navigation zu allen Bereichen von Cortex</SheetDescription>
         <div className="grid grid-cols-3 gap-2 p-4">
@@ -28,8 +28,8 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
                 href={s.href}
                 onClick={() => onOpenChange(false)}
                 className={cn(
-                  'flex flex-col items-center gap-1.5 rounded-xl border bg-surface px-2 py-3 text-xs',
-                  active?.id === s.id ? 'border-primary/50 text-fg' : 'text-fg-2',
+                  'flex flex-col items-center gap-1.5 rounded-tile bg-surface-2 px-2 py-3 text-xs',
+                  active?.id === s.id ? 'bg-lavender-soft text-ink' : 'text-fg-2',
                 )}
               >
                 <Icon className="size-5 text-fg-3" />
@@ -45,22 +45,22 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
               onOpenChange(false);
               setPaletteOpen(true);
             }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs text-fg-2"
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-xs text-fg-2"
           >
             <Search className="size-4" /> Suchen
           </button>
           <button
             type="button"
-            onClick={() => setTheme(resolvedTheme === 'light' ? 'dark' : 'light')}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs text-fg-2"
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-xs text-fg-2"
           >
-            <Sun className="size-4 light:hidden" />
-            <Moon className="hidden size-4 light:block" /> Hell/Dunkel
+            <Moon className="size-4 dark:hidden" />
+            <Sun className="hidden size-4 dark:block" /> Hell/Dunkel
           </button>
           <Link
             href="/design"
             onClick={() => onOpenChange(false)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs text-fg-2"
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-xs text-fg-2"
           >
             <Palette className="size-4" /> Styleguide
           </Link>

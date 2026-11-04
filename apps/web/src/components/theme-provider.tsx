@@ -2,10 +2,11 @@
 
 import { ThemeProvider as NextThemesProvider } from 'next-themes';
 
-// Dark-first: Standard ist dunkel, „System“ ist wählbar. next-themes setzt .light bzw. .dark am <html>.
+// Standard ist hell wie in der Design-Vorlage; dunkel und „wie das System“ sind wählbar.
+// next-themes setzt .light bzw. .dark am <html>, bevor die Seite gezeichnet wird.
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange storageKey="cortex-theme">
+    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange storageKey="cortex-theme">
       {children}
     </NextThemesProvider>
   );

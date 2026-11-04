@@ -1,11 +1,9 @@
 'use client';
 
 import type { NoteSummary, SearchHit } from '@cortex/vault';
-import { motion } from 'motion/react';
-import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { FileText, Monitor, Moon, Palette, PanelLeft, Sparkles, Sun, SwatchBook } from 'lucide-react';
+import { FileText, Monitor, Moon, Sparkles, Sun, SwatchBook } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   Command,
@@ -17,11 +15,10 @@ import {
   CommandShortcut,
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
-import { spring } from '@/design/motion';
-import { ACCENT_LABEL, ACCENTS } from '@/lib/prefs';
 import { useUi } from '@/lib/ui-store';
 import { SCREENS } from './nav';
 import { useOpenDock } from './use-open-dock';
+import { useNavigate } from './use-navigation';
 
 /** Teilwort-Suche: Treffer am Wortanfang zählen mehr. Unscharfe Suche findet zu viel Unpassendes. */
 function paletteFilter(value: string, search: string, keywords?: string[]): number {
@@ -35,11 +32,8 @@ function paletteFilter(value: string, search: string, keywords?: string[]): numb
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
-  const setAccent = useUi((s) => s.setAccent);
-  const accent = useUi((s) => s.accent);
-  const toggleSidebar = useUi((s) => s.toggleSidebar);
   const openDock = useOpenDock();
-  const router = useRouter();
+  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
   const [query, setQuery] = useState('');
@@ -83,7 +77,7 @@ export function CommandPalette() {
           key={n.path}
           value={`notiz ${n.path}`}
           keywords={[n.title, q]}
-          onSelect={() => run(() => router.push(`/brain?note=${encodeURIComponent(n.path)}`))}
+          onSelect={() => run(() => navigate(`/brain?note=${encodeURIComponent(n.path)}`))}
         >
           <FileText />
           <span className="truncate">{n.title}</span>
@@ -108,17 +102,13 @@ export function CommandPalette() {
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className="fixed top-[12vh] left-1/2 z-50 w-[min(40rem,calc(100vw-1.5rem))] -translate-x-1/2 outline-none"
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={spring.snappy}
-            className="overflow-hidden rounded-xl border border-line-strong bg-elevated shadow-2xl shadow-black/40"
-          >
+          {/* Keine Öffnungsanimation: Die Palette wird per Tastatur ständig benutzt (Emil Kowalski, „never animate keyboard-initiated actions“). */}
+          <div className="overflow-hidden rounded-card bg-elevated shadow-[0_24px_64px_-24px_rgb(40_20_60/0.35)] dark:ring-1 dark:ring-line-strong">
             <DialogPrimitive.Title className="sr-only">Befehlspalette</DialogPrimitive.Title>
             <Command loop filter={paletteFilter}>
               <CommandInput value={query} onValueChange={setQuery} placeholder="Wohin, was tun, welche Notiz?" />
@@ -130,12 +120,7 @@ export function CommandPalette() {
                   {SCREENS.map((s) => {
                     const Icon = s.icon;
                     return (
-                      <CommandItem
-                        key={s.id}
-                        value={s.label}
-                        keywords={['gehe zu']}
-                        onSelect={() => run(() => router.push(s.href))}
-                      >
+                      <CommandItem key={s.id} value={s.label} keywords={['gehe zu']} onSelect={() => run(() => navigate(s.href))}>
                         <Icon />
                         {s.label}
                         <CommandShortcut>
@@ -156,14 +141,7 @@ export function CommandPalette() {
                       <Kbd keys={['mod', 'J']} />
                     </CommandShortcut>
                   </CommandItem>
-                  <CommandItem value="sidebar einklappen ausklappen" onSelect={() => run(toggleSidebar)}>
-                    <PanelLeft />
-                    Sidebar ein- oder ausklappen
-                    <CommandShortcut>
-                      <Kbd keys={['[']} />
-                    </CommandShortcut>
-                  </CommandItem>
-                  <CommandItem value="styleguide design system" onSelect={() => run(() => router.push('/design'))}>
+                  <CommandItem value="styleguide design system" onSelect={() => run(() => navigate('/design'))}>
                     <SwatchBook />
                     Styleguide öffnen
                   </CommandItem>
@@ -183,16 +161,9 @@ export function CommandPalette() {
                       {theme === value && <CommandShortcut>aktiv</CommandShortcut>}
                     </CommandItem>
                   ))}
-                  {ACCENTS.map((a) => (
-                    <CommandItem key={a} value={`akzentfarbe ${ACCENT_LABEL[a]}`} onSelect={() => run(() => setAccent(a))}>
-                      <Palette />
-                      Akzentfarbe {ACCENT_LABEL[a]}
-                      {accent === a && <CommandShortcut>aktiv</CommandShortcut>}
-                    </CommandItem>
-                  ))}
                 </CommandGroup>
               </CommandList>
-              <div className="flex items-center gap-3 border-t px-4 py-2 text-2xs text-fg-3">
+              <div className="flex items-center gap-3 bg-surface-2 px-5 py-2.5 text-2xs text-fg-3">
                 <span className="flex items-center gap-1">
                   <Kbd keys={['↑', '↓']} /> wählen
                 </span>
@@ -204,7 +175,7 @@ export function CommandPalette() {
                 </span>
               </div>
             </Command>
-          </motion.div>
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

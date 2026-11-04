@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Kein schwebendes Next-Symbol über der Sidebar. Fehler zeigt Next trotzdem an.
   devIndicators: false,
+  experimental: {
+    // Sidebar-Links laden ihre Seiten vorab (prefetch), damit der Seitenwechsel sofort beginnt (Vorlage 4.2).
+    // Vorab geladene Seiten gelten höchstens 60 s, danach wird neu geladen.
+    staleTimes: { static: 60 },
+  },
 };
 
 export default nextConfig;

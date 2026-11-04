@@ -45,7 +45,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
 
   return (
     <article className="@container h-full overflow-y-auto" data-testid="note-detail">
-      <div className="mx-auto max-w-3xl px-6 py-6 md:px-10 md:py-8">
+      <div className="mx-auto max-w-3xl px-6 py-6 md:px-8">
         <Button variant="ghost" size="sm" className="mb-4 -ml-2 md:hidden" onClick={onClose}>
           <ArrowLeft /> Zurück
         </Button>
@@ -56,15 +56,15 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
           <span className="text-fg-3">·</span>
           <span className="truncate font-mono text-[11px]">{note.path}</span>
         </div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{note.title}</h1>
+        <h2 className="mt-2 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em]">{note.title}</h2>
         <p className="mt-1 text-xs text-fg-3">
           {note.words} Wörter · geändert{' '}
           {new Date(note.mtime).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
 
         {note.issues.length > 0 && (
-          <div className="mt-5 rounded-lg border border-warning/25 bg-warning/5 p-3">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
+          <div className="mt-5 rounded-tile bg-warning/12 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-warning-fg">
               <CircleDashed className="size-3.5" /> Aufräumen
             </p>
             <ul className="mt-1.5 space-y-0.5 text-xs text-fg-2">
@@ -142,7 +142,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-7">
-      <h2 className="mb-2.5 text-[11px] font-medium tracking-wide text-fg-3 uppercase">{title}</h2>
+      <h3 className="mb-2.5 text-sm font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -154,7 +154,7 @@ function Value({ value, links, onOpen }: { value: unknown; links: ResolvedLink[]
     return (
       <span className="flex flex-wrap gap-1.5">
         {value.map((v, i) => (
-          <span key={i} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs">
+          <span key={i} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs">
             <Value value={v} links={links} onOpen={onOpen} />
           </span>
         ))}
@@ -211,11 +211,11 @@ function TaskRow({ task }: { task: Task }) {
           : Square;
   return (
     <li className="flex items-start gap-2 text-sm">
-      <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success' : 'text-fg-3')} />
+      <Icon className={cn('mt-0.5 size-4 shrink-0', done ? 'text-success-fg' : 'text-fg-3')} />
       <span className={cn('min-w-0 flex-1', done && 'text-fg-2 line-through decoration-line-strong')}>{task.text}</span>
       <span className="flex shrink-0 items-center gap-2 text-xs">
         {task.priority && (task.priority === 'high' || task.priority === 'highest') && (
-          <span className="text-warning">{PRIORITY_LABEL[task.priority]}</span>
+          <span className="text-warning-fg">{PRIORITY_LABEL[task.priority]}</span>
         )}
         {task.tags.map((t) => (
           <span key={t} className="text-fg-3">
@@ -223,7 +223,7 @@ function TaskRow({ task }: { task: Task }) {
           </span>
         ))}
         {task.due && (
-          <span className={cn('tabular-nums', overdue ? 'text-danger' : 'text-fg-2')} title={`fällig ${task.due}`}>
+          <span className={cn('tabular-nums', overdue ? 'text-danger-fg' : 'text-fg-2')} title={`fällig ${task.due}`}>
             {formatDate(task.due)}
           </span>
         )}

@@ -1,22 +1,31 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { Progress as ProgressPrimitive } from 'radix-ui';
 
-function Progress({ className, value, ...props }: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+// Fortschrittsbalken: Spur in Linienfarbe, Füllung füllt sich beim Einblenden von links (grow-x, 700 ms).
+function Progress({
+  value,
+  className,
+  tone = 'lavender',
+  ...props
+}: Omit<React.ComponentProps<'div'>, 'children'> & { value: number; tone?: 'lavender' | 'ink' | 'pink' }) {
+  const v = Math.max(0, Math.min(100, value));
   return (
-    <ProgressPrimitive.Root
-      data-slot="progress"
-      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-surface-2', className)}
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(v)}
+      className={cn('h-2 w-full overflow-hidden rounded-full bg-line', className)}
       {...props}
     >
-      <ProgressPrimitive.Indicator
-        data-slot="progress-indicator"
-        className="h-full w-full flex-1 rounded-full bg-primary transition-transform duration-(--duration-slow) ease-(--ease-out-quint)"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+      <div
+        className={cn(
+          'grow-x h-full rounded-full transition-[width] duration-500 ease-out',
+          tone === 'ink' ? 'bg-ink dark:bg-primary' : tone === 'pink' ? 'bg-pink' : 'bg-lavender',
+        )}
+        style={{ width: `${v}%` }}
       />
-    </ProgressPrimitive.Root>
+    </div>
   );
 }
 

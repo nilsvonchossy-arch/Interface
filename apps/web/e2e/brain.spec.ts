@@ -48,6 +48,6 @@ test('sucht im Volltext und öffnet die Detailansicht', async ({ page }) => {
   await expect(hit.locator('mark').first()).toBeVisible();
   await hit.click();
   const detail = page.getByTestId('note-detail');
-  await expect(detail.getByRole('heading', { level: 1 })).toHaveText('Zettelkasten');
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText('Zettelkasten');
   await expect(detail.getByText('Backlinks')).toBeVisible();
 });

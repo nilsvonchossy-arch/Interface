@@ -1,10 +1,11 @@
 import { devices, test, type Browser } from '@playwright/test';
+import { warmUp } from './warmup';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 // Abnahme-Screenshots für docs/screens/phase-1 (pnpm screens). Kein Test im engeren Sinn.
 
-const OUT = path.resolve(import.meta.dirname, '../../../docs/screens/phase-1');
+const OUT = path.resolve(import.meta.dirname, '../../../docs/screens/design-v18');
 mkdirSync(OUT, { recursive: true });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
@@ -24,21 +25,21 @@ async function shoot(
 ) {
   const context = await browser.newContext({ ...opts.device, baseURL });
   await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), opts.theme);
-  if (opts.accent) await context.addCookies([{ name: 'cortex-accent', value: opts.accent, url: baseURL }]);
   const page = await context.newPage();
   await page.goto(url);
   // Nicht auf „networkidle“ warten: Die Live-Verbindung (SSE) bleibt offen.
   await page.locator('#inhalt').waitFor();
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(2200); // Intro und Count-ups auslaufen lassen
   if (opts.before) await opts.before(page);
   await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   await context.close();
 }
 
 test('Screenshots Phase 1', async ({ browser, baseURL }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const base = baseURL!;
-  for (const theme of ['dark', 'light'] as const) {
+  await warmUp(browser, ['/', '/brain', '/design']);
+  for (const theme of ['light', 'dark'] as const) {
     await shoot(browser, base, `heute-${theme}-desktop`, '/', { theme, device: DESKTOP });
     await shoot(browser, base, `heute-${theme}-handy`, '/', { theme, device: MOBILE });
     await shoot(browser, base, `brain-${theme}-desktop`, `/brain?note=${encodeURIComponent('Projekte/Cortex.md')}`, {
@@ -47,11 +48,8 @@ test('Screenshots Phase 1', async ({ browser, baseURL }) => {
     });
     await shoot(browser, base, `styleguide-${theme}-desktop`, '/design', { theme, device: DESKTOP });
   }
-  for (const accent of ['koralle', 'mint']) {
-    await shoot(browser, base, `heute-dark-desktop-${accent}`, '/', { theme: 'dark', device: DESKTOP, accent });
-  }
-  await shoot(browser, base, 'befehlspalette-dark-desktop', '/', {
-    theme: 'dark',
+  await shoot(browser, base, 'befehlspalette-hell-desktop', '/', {
+    theme: 'light',
     device: DESKTOP,
     before: async (page) => {
       await page.keyboard.press('ControlOrMeta+k');
@@ -59,11 +57,11 @@ test('Screenshots Phase 1', async ({ browser, baseURL }) => {
       await page.waitForTimeout(600);
     },
   });
-  await shoot(browser, base, 'ki-dock-dark-handy', '/', {
-    theme: 'dark',
+  await shoot(browser, base, 'ki-dock-hell-handy', '/', {
+    theme: 'light',
     device: MOBILE,
     before: async (page) => {
-      await page.getByRole('button', { name: 'KI fragen' }).click();
+      await page.locator('nav[aria-label="Navigation"]').getByRole('button', { name: 'KI fragen' }).click();
       await page.waitForTimeout(600);
     },
   });

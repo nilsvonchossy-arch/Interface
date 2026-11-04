@@ -10,7 +10,7 @@ export function MobileKiDock() {
   const setOpen = useUi((s) => s.setMobileDockOpen);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="bottom" showCloseButton={false} className="h-[88dvh] gap-0 rounded-t-2xl border-t p-0 lg:hidden">
+      <SheetContent side="bottom" showCloseButton={false} className="h-[88dvh] gap-0 rounded-t-card p-0 lg:hidden">
         <SheetTitle className="sr-only">KI-Dock</SheetTitle>
         <SheetDescription className="sr-only">Fragen an Cortex, ab Phase 4 mit echter KI.</SheetDescription>
         <DockContent onClose={() => setOpen(false)} />

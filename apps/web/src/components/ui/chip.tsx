@@ -2,53 +2,47 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-// Chip: kleine Kennzeichnung (Typ, Status, Filter). Als Button nutzbar, dann mit aria-pressed.
+// Chip: kleine, voll gerundete Kennzeichnung (Status, Kontext). Ohne Linie, Farbe als Fläche.
 const chipVariants = cva(
-  'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs whitespace-nowrap transition-colors duration-(--duration-fast) [&_svg]:size-3.5',
+  'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap [&_svg]:size-3.5',
   {
     variants: {
       tone: {
-        neutral: 'border-line bg-transparent text-fg-2',
-        accent: 'border-transparent bg-accent-soft text-accent-fg',
-        success: 'border-transparent bg-success/12 text-success',
-        warning: 'border-transparent bg-warning/12 text-warning',
-        danger: 'border-transparent bg-danger/12 text-danger',
-        info: 'border-transparent bg-info/12 text-info',
-      },
-      interactive: {
-        true: 'cursor-pointer hover:bg-surface-2 hover:text-fg aria-pressed:border-line-strong aria-pressed:bg-surface-2 aria-pressed:text-fg',
-        false: '',
+        neutral: 'bg-surface-2 text-fg-2',
+        accent: 'bg-accent-soft text-accent-fg',
+        success: 'bg-mint text-success-fg dark:bg-success/15',
+        warning: 'bg-[#f7e7c6] text-warning-fg dark:bg-warning/15',
+        danger: 'bg-pink-soft text-danger-fg dark:bg-danger/15',
+        info: 'bg-sky text-info-fg dark:bg-info-fg/15',
       },
     },
-    defaultVariants: { tone: 'neutral', interactive: false },
+    defaultVariants: { tone: 'neutral' },
   },
 );
 
 type ChipProps = VariantProps<typeof chipVariants> & {
-  /** Farbiger Punkt vor dem Text, z. B. Typ-Farbe. */
+  /** Farbiger Punkt vor dem Text, z. B. Typ-Farbe oder Status „verfügbar“. */
   dot?: string;
-  /** Zahl am Ende, z. B. Anzahl Treffer. */
-  count?: number;
 };
 
-function Chip({ className, tone, dot, count, children, ...props }: React.ComponentProps<'span'> & ChipProps) {
+function Chip({ className, tone, dot, children, ...props }: React.ComponentProps<'span'> & ChipProps) {
   return (
-    <span data-slot="chip" className={cn(chipVariants({ tone, interactive: false }), className)} {...props}>
+    <span data-slot="chip" className={cn(chipVariants({ tone }), className)} {...props}>
       {dot && <span aria-hidden className="size-1.5 rounded-full" style={{ background: dot }} />}
       {children}
-      {count !== undefined && <span className="tabular text-fg-3">{count}</span>}
     </span>
   );
 }
 
-function ChipButton({ className, tone, dot, count, children, ...props }: React.ComponentProps<'button'> & ChipProps) {
+/** Typ-Badge auf Kacheln („Klima“, „Doc“): Ink-Pill, 11 px, weiß. */
+function Badge({ className, ...props }: React.ComponentProps<'span'>) {
   return (
-    <button type="button" data-slot="chip" className={cn(chipVariants({ tone, interactive: true }), className)} {...props}>
-      {dot && <span aria-hidden className="size-1.5 rounded-full" style={{ background: dot }} />}
-      {children}
-      {count !== undefined && <span className="tabular text-fg-3">{count}</span>}
-    </button>
+    <span
+      data-slot="badge"
+      className={cn('inline-flex h-5 items-center rounded-full bg-ink px-2 text-2xs font-medium text-ink-fg', className)}
+      {...props}
+    />
   );
 }
 
-export { Chip, ChipButton, chipVariants };
+export { Badge, Chip, chipVariants };
