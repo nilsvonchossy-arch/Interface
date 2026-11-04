@@ -1,0 +1,135 @@
+# Ideen, Vorschläge, Inspiration
+
+Platz für alles, was über den Bauplan hinausgeht oder ihn korrigiert. Der Plan ([PLAN.md](PLAN.md)) bleibt
+verbindlich. Was hier auf ✅ steht, gilt wie der Plan; alles andere wartet auf deine Entscheidung.
+
+**Status:** 💡 Idee (Inspiration, nicht geplant) · 🟡 Vorschlag (wartet auf deine Entscheidung) ·
+✅ übernommen · ❌ verworfen
+
+Neue Ideen einfach unten anhängen, auch halbe. Claude ergänzt hier, statt still vom Plan abzuweichen.
+
+---
+
+## 1. Was in deinen Repos steht (Korrekturen zum Plan)
+
+Geprüft am 4.11.2026, nur gelesen, nichts geändert.
+
+| Repo | Annahme im Plan | Befund | Folge für Cortex |
+|---|---|---|---|
+| `Lagebild` | Tagesupdate-Agent | ✔ stimmt. Läuft täglich per GitHub Actions und schreibt schon heute strukturierte Daten: Branch `daten`, je Tag `JJJJ-MM-TT.json` mit Meldungen, geprüften Fakten (A1, A2 …), Quellen, Schlagworten und Audio | Cortex kann die Datei direkt lesen. Lagebild muss dafür nichts ändern (siehe A1) |
+| `Jobfinder` | Jobfinder-Agent | ✔ stimmt. Workflow heißt `daily.yml` (nicht `run.yml`), hat Eingaben `dry_run`, `rescore`, `hours_old`. Alle bewerteten Stellen liegen als `jobs.db` (SQLite) im Branch `state`, Treffer ab Score 7 werden GitHub-Issues. Dein Status (gemerkt, beworben …) liegt nur lokal im Jobfinder-Dashboard | Cortex liest `jobs.db` bzw. die Issues. Der Bewerbungsstatus sollte als `type: job` in den Vault wandern, dann ist Cortex die Wahrheit dafür |
+| `Posteingang-demo` | Mail-Agent | ✘ Kunden-Demo für eine erfundene Hausverwaltung (Python, Streamlit, erfundene Testmails), Phase 2 von 6 offen | In Cortex ein **Projekt**, kein Agent. Ein echter persönlicher Mail-Agent wäre neu und hängt an offener Frage 4 |
+| `ki-agenten-portfolio` | weitere Agenten | Python-Prototypen (Lead-Qualifizierung, Telefonassistent) mit Evaluationsläufen, keine geplanten Läufe | Projekte; Trefferquote und Kosten aus den Evaluationen eignen sich als Kennzahl-Kacheln |
+| `lead-agent`, `-client-onboarding-agent` | weitere Agenten | nur README | Projektideen (`status: idea`) |
+| `TT-Automation` | Automatisierung | Business mit Daten: `daten/video-kpis.csv`, `daten/produkte.csv`, Wochenberichte | Bester Kandidat für `show_kpis` und Zielfortschritt. Cortex liest die CSV direkt |
+| `Webapp` | eigene App | Auslandsuni-Finder, live auf Vercel | Projekt, `status: done` |
+| `Web-App-auslandssemester` | eigene App | leer | vorerst ignorieren |
+
+Übernommen aus deinen anderen Repos ✅: Der Claude-Schlüssel heißt `CORTEX_CLAUDE_KEY` und wird im Code
+explizit übergeben. `ANTHROPIC_API_KEY` wird nie gesetzt, sonst rechnet auch Claude Code über die API ab
+statt über dein Abo.
+
+## 2. Architektur
+
+**A1 🟡 Adapter statt Manifest-PRs.** Der Plan sieht `cortex.agent.json` in jedem Agenten-Repo vor (Phase 6
+mit je einem Pull Request). Lagebild, Jobfinder und TT-Automation liefern ihre Ergebnisse aber schon in
+lesbarer Form. Vorschlag: Die Beschreibungen liegen in Cortex (`agents/<id>.json`, gleiches Schema wie das
+Manifest, plus Feld `source`: `branch-json`, `branch-sqlite`, `issues`, `csv`, `report-md`). Die Agenten-Repos
+bleiben unberührt. Liegt doch ein Manifest im Repo, hat es Vorrang. Das spart die PR-Runde in Phase 6 und
+passt noch besser zu „Agenten bleiben eigene Repos“.
+
+**A2 🟡 KI-Kern mit dem Tool Runner des Anthropic-SDK statt mit dem Agent SDK.** Das Agent SDK ist Claude
+Code als Bibliothek: eingebaute Datei-, Bash- und Websuch-Tools, die der Plan zum großen Teil wieder
+abschaltet, dazu die volle Claude-Code-Schleife. Für einen Chat mit eigenen Tools ist der Tool Runner
+(`client.beta.messages.toolRunner` mit `betaZodTool`) schlanker. Die Tools werden direkt mit Zod beschrieben
+(passt zur Regel „Zod an jeder Grenze“), er streamt, und pro Runde gibt es einen Haken für
+Bestätigungs-Chips. Weniger Schichten heißt auch weniger Latenz, und das zählt für die 1,5 Sekunden bei der
+Stimme. Das Agent SDK bleibt als eigener Modus für lange Aufträge möglich („recherchiere und schreib mir
+einen Bericht“).
+
+**A3 🟡 Modellwahl messen statt raten.** Preise laut Anthropic (Stand Oktober 2026, pro Million Tokens Ein-/Ausgabe):
+Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20. Haiku 5.5 ist so günstig, dass Routine
+(Tageszusammenfassung, Aufräum-Vorschläge, Vorfilter) praktisch nichts kostet. Vorschlag: vor Phase 4 eine
+kleine Evaluation mit 15–20 typischen Fragen an deinen Vault, wie im ki-agenten-portfolio, dann pro Aufgabe
+das günstigste Modell, das besteht.
+
+**A4 🟡 Eigener Server-Prozess spätestens für die Stimme.** Watcher, SQLite, Agent-Runner und
+Sprach-Streaming sind langlebige Prozesse. Next.js-Route-Handler können keine WebSockets. Phase 0 löst das
+mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE). Vor Phase 4 entscheiden:
+(a) Next behalten und einen kleinen Hono-Server (`apps/server`) für Stimme und Agenten daneben stellen, oder
+(b) ganz auf Vite-SPA plus Hono wechseln. Empfehlung: (a).
+
+**A5 🟡 Styleguide-Route statt Storybook.** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
+Gleiche Tokens, kein zweites Build-System, und Playwright fotografiert sie mit den anderen Screens.
+
+**A6 🟡 Hosting früher denken.** Mikrofon und PWA brauchen HTTPS (außer auf localhost). Wenn du Cortex vor
+allem am iPad oder Handy nutzen willst, kommt Online-Betrieb eher in Phase 4/5 als in Phase 8.
+Voraussetzung: Vault als privates Git-Repo (Obsidian Git). Dann kann Cortex auf deinem Rechner, einem kleinen
+Server oder zum Entwickeln auch in einer Claude-Code-Cloud-Sitzung laufen.
+
+**A7 🟡 Schutz-Hook aus dem Plan noch nicht aktiv.** Der `PreToolUse`-Hook, der Claude Code das Schreiben in
+`.env` und in den echten Vault verbietet, steht noch aus. Hooks und Freigaben sind Einstellungen für Claude
+selbst und wurden deshalb nicht automatisch angelegt. Wenn du willst: ausdrücklich freigeben, dann lege ich
+`.claude/settings.json` mit dem Hook an (kleines Node-Skript, prüft `file_path` gegen `.env*` und `VAULT_PATH`;
+der Demo-Vault bleibt beschreibbar).
+
+## 3. Datenschicht
+
+- **D1 ✅ (Veto möglich)** `title` gilt als vorhanden, wenn es einen Dateinamen oder eine erste Überschrift
+  gibt. Sonst stünde fast jede echte Obsidian-Notiz unter „Aufräumen“.
+- **D2 🟡** `repo` bei `project` optional machen: Nicht jedes Projekt hat ein Repo (Uni, Sport). Derzeit Pflicht wie im Plan.
+- **D3 🟡** `grade` bei `course` erst nach Semesterende verlangen. Derzeit Pflicht wie im Plan.
+- **D4 🟡** `projects` bei Zielen mit `horizon: life` optional machen.
+- **D5 ✅** Auslegung von „note: tags, links“: mindestens ein Tag und ein Link irgendwo in der Notiz, nicht zwingend im Frontmatter.
+- **D6 ✅** Agentenberichte ohne Titel heißen „Jobfinder · 2026-11-04“ statt nur nach dem Datum.
+- **D7 ✅** Index merkt sich Schema- und Parser-Version und baut sich bei Änderungen selbst neu auf.
+- **D8 💡** Gleiche Dateinamen in verschiedenen Ordnern: Links gehen derzeit auf den passenden Pfad, sonst
+  auf den kürzesten. In Phase 2 an deine Obsidian-Einstellung für neue Links anpassen.
+- **D9 💡** Ähnlichkeitssuche (sqlite-vec) braucht Embeddings. Anthropic bietet keine eigenen an, also ein
+  lokales Modell oder ein Anbieter wie Voyage. Erst angehen, wenn die Volltextsuche nicht reicht.
+
+## 4. Ideen (Inspiration, nichts davon ist geplant)
+
+- **I1 💡 Zeitmaschine.** Der Vault ist ein Git-Repo, also kennt Cortex jeden früheren Stand: Schieberegler
+  „Wie sah mein Zielbaum vor drei Monaten aus?“, Fortschrittskurven aus der Historie, ohne zusätzlichen Speicher.
+- **I2 💡 Abendrunde.** Zwei Minuten per Stimme: Was lief? Was bleibt offen? Top 3 für morgen. Schreibt
+  die Daily von heute und legt die von morgen an. Schließt den Kreis zum Heute-Screen.
+- **I3 💡 Faktenregel wie im Lagebild.** Jede Aussage der KI über deinen Vault trägt einen Verweis (Notiz
+  und Zeile), die Bühne zeigt ihn als Quellen-Chip. Ohne Beleg sagt die KI, dass sie es nicht weiß.
+- **I4 💡 Wochenrückblick als Story.** Sonntags: Commits, erledigte Aufgaben, Zielfortschritt,
+  TikTok-Zahlen, Bewerbungen, als Karte im Stil des „Wrapped“ aus dem Auslandsuni-Finder.
+- **I5 💡 Aufräumen als Kartenstapel.** Die KI schlägt fehlendes Frontmatter vor, du bestätigst mit Ja
+  oder Nein, jede Bestätigung ist ein Commit.
+- **I6 💡 Dashboards sind Notizen.** „Pin“ speichert nicht nur eine Karte, sondern ganze Arbeitsflächen
+  (`type: board`). Dann geht auch: „Bau mir ein Board für die Prüfungswoche.“
+- **I7 💡 Ruhemodus fürs iPad quer.** Uhr, nächster Termin, Top 3, im Hintergrund der Globus aus dem
+  Lagebild, wie ein Smart Display auf dem Schreibtisch.
+- **I8 💡 Erfassen von überall.** iOS-Kurzbefehl oder Teilen-Menü schickt Text, Link oder Sprachnotiz an
+  `/api/inbox` (braucht Online-Betrieb).
+- **I9 💡 Kosten-Kachel.** API-Kosten pro Tag wie im Lagebild-Log, mit Warnung vor dem Limit.
+- **I10 💡 Lernkarten aus Notizen.** Spaced Repetition für die Uni-Kurse, Abfrage per Stimme im Freisprech-Modus.
+- **I11 💡 „Was habe ich vergessen?“** Überfällige Aufgaben, Projekte ohne `next_action`, Ziele ohne
+  Fortschritt seit 30 Tagen. Der Index findet das ohne KI-Kosten, die KI formuliert nur.
+
+## 5. Offene Fragen aus dem Plan – meine Empfehlung
+
+1. **Wo läuft Cortex?** Hängt davon ab, wo dein Vault heute liegt (iCloud, Obsidian Sync, Dropbox, Git?)
+   und welches Gerät ständig läuft. Empfehlung: Vault als privates Git-Repo, dann ist der Ort flexibel (A6).
+2. **Welches Repo ist welcher Agent?** Lagebild ist das Tagesupdate. Posteingang-demo ist kein
+   Mail-Agent (siehe Abschnitt 1).
+3. **Kalender:** Google Calendar plus Uni-Stundenplan als ICS. Falls die Uni keinen ICS-Export bietet,
+   Termine als Notizen (`type: event`) erfassen.
+4. **Mails und Noten:** Annahme passt (opt-in). Noten liegen ohnehin im Vault, also reicht die
+   Ordner-Allowlist plus `.cortexignore`.
+5. **Sprache:** Deutsch zuerst. Die Modelle können beides, die Grenze setzt der STT-Anbieter.
+6. **Vault-Struktur:** Brauche ich vor Phase 2: deine Ordner und Frontmatter-Gewohnheiten, oder Lesezugriff
+   auf eine Kopie.
+7. **Umsetzung:** Ja, Phase für Phase. Für den KI-Kern siehe A2.
+
+## 6. Was Phase 0 anders macht als der Plan
+
+- Ein **erfundener Demo-Vault** (`demo-vault/`) liegt im Repo. Ohne `VAULT_PATH` zeigt Cortex ihn. So lässt
+  sich alles testen, ohne dass echte Inhalte ins Repo kommen.
+- Next.js 16 legt `apps/web/AGENTS.md` an: Hinweise für KI-Agenten zu geänderten Next-APIs. Bleibt im Repo.
+- TypeScript 6 statt 7, weil typescript-eslint TypeScript 7 noch nicht unterstützt. ESLint 9 wegen eslint-config-next.
+- `/api/tasks` gibt es schon jetzt (alle Aufgaben, nach Fälligkeit). Das ist billig und bereitet Todos und KI-Tools vor.

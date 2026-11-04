@@ -1,0 +1,25 @@
+# Abhängigkeiten und Builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Geheimnisse – nie committen
+.env
+.env.*
+!.env.example
+
+# Neu aufbaubarer Index und Laufzeitdaten
+.cortex/
+
+# Tests
+test-results/
+playwright-report/
+apps/web/e2e/__screens__/
+
+# System
+.DS_Store
+*.log
