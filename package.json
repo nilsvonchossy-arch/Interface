@@ -13,6 +13,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",
-    "e2e": "pnpm --filter @cortex/web e2e"
+    "e2e": "pnpm --filter @cortex/web e2e",
+    "screens": "pnpm --filter @cortex/web screens",
+    "format": "prettier --write apps packages",
+    "format:check": "prettier --check apps packages"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10",
+    "prettier-plugin-tailwindcss": "^0.8.1"
   }
 }

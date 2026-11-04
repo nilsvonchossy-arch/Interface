@@ -1,13 +1,13 @@
 // Anzeige-Helfer für /brain: Typ-Namen, Farben, Zeiten.
 
 export const TYPE_META: Record<string, { label: string; color: string }> = {
-  project: { label: 'Projekt', color: 'oklch(0.7 0.16 278)' },
-  goal: { label: 'Ziel', color: 'oklch(0.8 0.14 75)' },
-  course: { label: 'Kurs', color: 'oklch(0.74 0.12 230)' },
-  daily: { label: 'Daily', color: 'oklch(0.74 0.15 155)' },
-  'agent-report': { label: 'Agentenbericht', color: 'oklch(0.72 0.16 340)' },
-  job: { label: 'Job', color: 'oklch(0.74 0.15 45)' },
-  note: { label: 'Notiz', color: 'oklch(0.72 0.03 270)' },
+  project: { label: 'Projekt', color: 'var(--type-project)' },
+  goal: { label: 'Ziel', color: 'var(--type-goal)' },
+  course: { label: 'Kurs', color: 'var(--type-course)' },
+  daily: { label: 'Daily', color: 'var(--type-daily)' },
+  'agent-report': { label: 'Agentenbericht', color: 'var(--type-agent)' },
+  job: { label: 'Job', color: 'var(--type-job)' },
+  note: { label: 'Notiz', color: 'var(--type-note)' },
 };
 
 export const NO_TYPE = 'ohne Typ';
@@ -18,8 +18,8 @@ export function typeLabel(type: string | null): string {
 }
 
 export function typeColor(type: string | null): string {
-  if (!type) return 'oklch(0.55 0.01 270)';
-  return TYPE_META[type]?.color ?? 'oklch(0.65 0.06 200)';
+  if (!type) return 'var(--type-none)';
+  return TYPE_META[type]?.color ?? 'var(--info)';
 }
 
 const rtf = new Intl.RelativeTimeFormat('de', { numeric: 'auto' });

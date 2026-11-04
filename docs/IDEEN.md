@@ -59,7 +59,7 @@ mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE).
 (a) Next behalten und einen kleinen Hono-Server (`apps/server`) für Stimme und Agenten daneben stellen, oder
 (b) ganz auf Vite-SPA plus Hono wechseln. Empfehlung: (a).
 
-**A5 🟡 Styleguide-Route statt Storybook.** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
+**A5 ✅ Styleguide-Route statt Storybook (umgesetzt in Phase 1, `/design`).** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
 Gleiche Tokens, kein zweites Build-System, und Playwright fotografiert sie mit den anderen Screens.
 
 **A6 ✅ Zeitpunkt Phase 8 wie im Plan · Richtung Option A: Windows-PC plus Tailscale (Stand 4.11.: Vault liegt
@@ -104,7 +104,34 @@ der Demo-Vault bleibt beschreibbar).
 - **D9 💡** Ähnlichkeitssuche (sqlite-vec) braucht Embeddings. Anthropic bietet keine eigenen an, also ein
   lokales Modell oder ein Anbieter wie Voyage. Erst angehen, wenn die Volltextsuche nicht reicht.
 
-## 4. Ideen (Inspiration, nichts davon ist geplant)
+## 4. Aus Phase 1
+
+- **P1 ✅ Akzentfarbe: Lavendel** aus der Design-Vorlage (4.11.). Die Auswahl Indigo/Koralle/Mint ist entfernt.
+- **P2 ✅** Zeitzone für Begrüßung und Termine: `CORTEX_TIMEZONE`, Standard `Europe/Vienna`.
+- **P3 ✅** Der Heute-Screen ist mit „Beispieldaten“ markiert. Die Typen in `src/mocks/heute.ts` bleiben,
+  wenn ab Phase 2/3/6 echte Daten kommen.
+- **P4 💡 Persönliche Anrede** wie im Lagebild („Guten Morgen, …“), einstellbar statt im Code.
+- **P5 💡 Kurzbefehle zum Lernen:** `?` zeigt alle Tastenkürzel als Übersicht.
+
+### Design-Vorlage „Dashboard V18“ (4.11.), übertragen am 4./5.11.
+
+Details in [DESIGN.md](DESIGN.md). Was sinngemäß übertragen wurde, weil die App Vorrang hat:
+
+- **V1 ✅** Hell ist jetzt Standard (Plan sagte dark-first). Dunkel bleibt wählbar und ist sinngemäß übertragen.
+- **V2 ✅** Sidebar ist immer die schmale Pill. Das Einklappen (`[`) entfällt. Unten statt Einstellungen/Logout:
+  Suche, KI, Hell/Dunkel, Styleguide (Cortex hat keine Anmeldung). Live-Status als Punkt am Logo.
+- **V3 ✅** Meta-Text dunkler als in der Vorlage (Kontrast 4,5:1), ebenso Akzent-Text und Text auf dem Lavendel-Knopf.
+- **V4 ✅** KI-Dock bleibt rechts als schwebende weiße Karte (in der Vorlage sitzen dort Kalender und Updates).
+  Kalender-Wochenleiste und dunkle Akzentkarte stehen deshalb im Heute-Screen.
+- **V5 ✅** Indikatoren gleiten per CSS (`translate`, 420 ms Expo-Kurve), nicht per Feder in einer
+  Animationsbibliothek. Die Vorlage nennt das als gleichwertigen Ersatz, Lighthouse bleibt so über 90.
+- **V6 ✅** Befehlspalette öffnet ohne Animation (Emil Kowalski: Tastatur-Aktionen nie animieren). Keine Glas-Flächen mehr.
+- **V7 ✅** Seiten werden über die Sidebar vorab geladen (`prefetch`, höchstens 60 s alt), damit der Seitenwechsel
+  sofort beginnt. Das Brain lädt nach einem Wechsel zusätzlich frisch.
+- **V8 💡** Echtes 3D-Objekt oder Illustration statt der Verlaufs-Blüte im Banner.
+- **V9 💡** Donut für den Vault im Brain (Notizen nach Typ) und Balken für „erledigt pro Wochentag“, sobald echte Daten da sind.
+
+## 5. Ideen (Inspiration, nichts davon ist geplant)
 
 - **I1 💡 Zeitmaschine.** Der Vault ist ein Git-Repo, also kennt Cortex jeden früheren Stand: Schieberegler
   „Wie sah mein Zielbaum vor drei Monaten aus?“, Fortschrittskurven aus der Historie, ohne zusätzlichen Speicher.
@@ -127,7 +154,7 @@ der Demo-Vault bleibt beschreibbar).
 - **I11 💡 „Was habe ich vergessen?“** Überfällige Aufgaben, Projekte ohne `next_action`, Ziele ohne
   Fortschritt seit 30 Tagen. Der Index findet das ohne KI-Kosten, die KI formuliert nur.
 
-## 5. Offene Fragen aus dem Plan – meine Empfehlung
+## 6. Offene Fragen aus dem Plan – meine Empfehlung
 
 1. **Wo läuft Cortex?** Antwort (4.11.): Vault liegt in Dropbox und wird in Obsidian auf dem iPad genutzt,
    zieht auf einen Windows-PC. Cortex soll auf iPad, Handy und Computer laufen. Der PC läuft meistens.
@@ -145,10 +172,13 @@ der Demo-Vault bleibt beschreibbar).
    auf eine Kopie.
 7. **Umsetzung:** Ja, Phase für Phase. Für den KI-Kern siehe A2.
 
-## 6. Was Phase 0 anders macht als der Plan
+## 7. Was Phase 0 und 1 anders machen als der Plan
 
 - Ein **erfundener Demo-Vault** (`demo-vault/`) liegt im Repo. Ohne `VAULT_PATH` zeigt Cortex ihn. So lässt
   sich alles testen, ohne dass echte Inhalte ins Repo kommen.
 - Next.js 16 legt `apps/web/AGENTS.md` an: Hinweise für KI-Agenten zu geänderten Next-APIs. Bleibt im Repo.
 - TypeScript 6 statt 7, weil typescript-eslint TypeScript 7 noch nicht unterstützt. ESLint 9 wegen eslint-config-next.
 - `/api/tasks` gibt es schon jetzt (alle Aufgaben, nach Fälligkeit). Das ist billig und bereitet Todos und KI-Tools vor.
+- Phase 1: Styleguide `/design` statt Storybook (A5). Bewegung per CSS statt Framer Motion (V5). Die
+  Befehlspalette sucht schon live im Vault. Platzhalter-Seiten zeigen für jeden Screen, was in welcher Phase kommt.
+- Nebenbei behoben: Bei zwei Notizen gleichen Namens hing das Linkziel von der Einlese-Reihenfolge ab.

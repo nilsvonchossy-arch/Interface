@@ -12,7 +12,7 @@ test('listet den Vault und blendet .cortexignore aus', async ({ page }) => {
   const list = page.getByTestId('note-list');
   await expect(list.locator('[data-path="Projekte/Cortex.md"]')).toBeVisible();
   await expect(list.locator('[data-path^="Privat/"]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Aufräumen/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Aufräumen/ })).toBeVisible();
 });
 
 test('zeigt neue, geänderte und gelöschte Notizen live', async ({ page }) => {
@@ -48,6 +48,6 @@ test('sucht im Volltext und öffnet die Detailansicht', async ({ page }) => {
   await expect(hit.locator('mark').first()).toBeVisible();
   await hit.click();
   const detail = page.getByTestId('note-detail');
-  await expect(detail.getByRole('heading', { level: 1 })).toHaveText('Zettelkasten');
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText('Zettelkasten');
   await expect(detail.getByText('Backlinks')).toBeVisible();
 });
