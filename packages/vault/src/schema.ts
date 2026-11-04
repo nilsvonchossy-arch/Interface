@@ -1,0 +1,104 @@
+// Pflichtfelder je Notiz-Typ (siehe docs/PLAN.md, Abschnitt Datenschicht).
+// Nichts wird abgelehnt: Fehlt etwas, landet die Notiz in der Liste „Aufräumen“.
+// Phase 2 nutzt dieselben Schemas für writeNote().
+
+import { z } from 'zod';
+import type { ParsedNote } from './types';
+
+const text = z.string().trim().min(1);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Datum im Format JJJJ-MM-TT');
+const listOrText = z.union([z.array(z.unknown()).min(1), text]);
+
+interface Field {
+  schema: z.ZodType;
+  hint?: string;
+}
+
+const enumField = (values: readonly [string, ...string[]]): Field => ({
+  schema: z.enum(values),
+  hint: `erlaubt: ${values.join(', ')}`,
+});
+
+export const NOTE_TYPES = {
+  project: {
+    title: { schema: text },
+    status: enumField(['idea', 'active', 'paused', 'done']),
+    repo: { schema: z.string().regex(/^[\w.-]+\/[\w.-]+$/), hint: 'Format owner/name' },
+    next_action: { schema: text },
+    due: { schema: isoDate, hint: 'JJJJ-MM-TT' },
+  },
+  goal: {
+    title: { schema: text },
+    horizon: enumField(['quarter', 'year', 'life']),
+    progress: { schema: z.number().min(0).max(100), hint: 'Zahl von 0 bis 100' },
+    projects: { schema: listOrText, hint: 'Links auf Projekte, z. B. ["[[Cortex]]"]' },
+  },
+  course: {
+    title: { schema: text },
+    semester: { schema: z.union([text, z.number()]) },
+    ects: { schema: z.number().positive(), hint: 'Zahl größer 0' },
+    grade: { schema: z.union([z.number(), text]) },
+    deadlines: { schema: z.union([z.array(z.unknown()), isoDate]) },
+  },
+  daily: {
+    date: { schema: isoDate, hint: 'JJJJ-MM-TT' },
+    top3: { schema: listOrText },
+  },
+  'agent-report': {
+    agent: { schema: text },
+    run_at: { schema: isoDate, hint: 'Datum oder ISO-Zeit' },
+    summary: { schema: text },
+  },
+  job: {
+    company: { schema: text },
+    role: { schema: text },
+    status: enumField(['new', 'applied', 'interview', 'offer', 'rejected']),
+    url: { schema: z.url(), hint: 'vollständige Adresse mit https://' },
+  },
+  // „note“: Tags und Links werden im ganzen Text gesucht, nicht nur im Frontmatter.
+  note: {},
+} satisfies Record<string, Record<string, Field>>;
+
+export type NoteType = keyof typeof NOTE_TYPES;
+
+export function isKnownType(type: string | null): type is NoteType {
+  return type !== null && Object.hasOwn(NOTE_TYPES, type);
+}
+
+function isMissing(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+/**
+ * Prüft eine Notiz gegen die Pflichtfelder ihres Typs.
+ * Der Titel gilt auch ohne Frontmatter-Feld als vorhanden (Dateiname oder erste Überschrift).
+ */
+export function noteIssues(note: ParsedNote): string[] {
+  const issues: string[] = [];
+  if (note.frontmatterError) issues.push(`Frontmatter ist kein gültiges YAML: ${note.frontmatterError}`);
+  if (!isKnownType(note.type)) return issues;
+
+  const fields: Record<string, Field> = NOTE_TYPES[note.type];
+  const values: Record<string, unknown> = { ...note.frontmatter, title: note.frontmatter.title ?? note.title };
+
+  for (const [key, field] of Object.entries(fields)) {
+    const value = values[key];
+    if (isMissing(value)) {
+      issues.push(`${key} fehlt`);
+    } else if (!field.schema.safeParse(value).success) {
+      const shown = typeof value === 'string' ? `„${value}“` : JSON.stringify(value);
+      issues.push(`${key} ungültig: ${shown}${field.hint ? ` (${field.hint})` : ''}`);
+    }
+  }
+
+  if (note.type === 'note') {
+    if (note.tags.length === 0) issues.push('keine Tags');
+    if (note.links.length === 0) issues.push('keine Links (verwaiste Notiz)');
+  }
+  return issues;
+}

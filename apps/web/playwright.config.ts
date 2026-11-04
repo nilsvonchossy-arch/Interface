@@ -1,0 +1,44 @@
+import { defineConfig, devices } from '@playwright/test';
+import { cpSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// Die Tests arbeiten auf einer Kopie des Demo-Vaults, damit sie Dateien anlegen dürfen.
+// Die Konfiguration wird auch in den Test-Prozessen geladen; die Umgebungsvariable sorgt dafür,
+// dass alle dieselbe Kopie benutzen.
+if (!process.env.CORTEX_E2E_VAULT) {
+  const root = mkdtempSync(path.join(tmpdir(), 'cortex-e2e-'));
+  const vault = path.join(root, 'vault');
+  cpSync(path.resolve(import.meta.dirname, '../../demo-vault'), vault, { recursive: true });
+  process.env.CORTEX_E2E_VAULT = vault;
+  process.env.CORTEX_E2E_DATA = path.join(root, 'data');
+}
+
+const PORT = 3100;
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
+  workers: 1,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+  ],
+  webServer: {
+    command: `pnpm exec next dev --port ${PORT}`,
+    url: `http://localhost:${PORT}/api/notes`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      VAULT_PATH: process.env.CORTEX_E2E_VAULT!,
+      CORTEX_DATA_DIR: process.env.CORTEX_E2E_DATA!,
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
+  },
+});

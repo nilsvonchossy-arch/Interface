@@ -1,0 +1,18 @@
+{
+  "name": "cortex",
+  "private": true,
+  "description": "Cortex – persönliches Brain-Interface über dem Obsidian-Vault",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @cortex/web dev",
+    "build": "pnpm --filter @cortex/web build",
+    "start": "pnpm --filter @cortex/web start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "e2e": "pnpm --filter @cortex/web e2e"
+  }
+}

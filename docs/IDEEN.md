@@ -62,10 +62,22 @@ mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE).
 **A5 🟡 Styleguide-Route statt Storybook.** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
 Gleiche Tokens, kein zweites Build-System, und Playwright fotografiert sie mit den anderen Screens.
 
-**A6 🟡 Hosting früher denken.** Mikrofon und PWA brauchen HTTPS (außer auf localhost). Wenn du Cortex vor
-allem am iPad oder Handy nutzen willst, kommt Online-Betrieb eher in Phase 4/5 als in Phase 8.
-Voraussetzung: Vault als privates Git-Repo (Obsidian Git). Dann kann Cortex auf deinem Rechner, einem kleinen
-Server oder zum Entwickeln auch in einer Claude-Code-Cloud-Sitzung laufen.
+**A6 ✅ Zeitpunkt Phase 8 wie im Plan · Richtung Option A: Windows-PC plus Tailscale (Stand 4.11.: Vault liegt
+in Dropbox, zieht auf einen Windows-PC, der meistens läuft; Cortex soll auf iPad, Handy und Computer laufen).
+Endgültig gewählt wird in Phase 8.** Mikrofon und PWA brauchen HTTPS, daher reicht
+es nicht, den PC im WLAN freizugeben. Optionen:
+
+| Option | Cortex läuft | Zugang iPad/Handy | Kosten | Haken |
+|---|---|---|---|---|
+| A: Windows-PC + Tailscale (Empfehlung) | auf dem PC, liest den Dropbox-Ordner direkt | Tailscale-App, `https://<pc>.<tailnet>.ts.net` per `tailscale serve`, auch unterwegs | kostenlos (Privatnutzung) | nur, solange der PC an ist |
+| B: Windows-PC + Cloudflare Tunnel | auf dem PC | öffentliche Adresse mit eigener Domain | Domain | öffentlich, Login ab Tag 1 nötig |
+| C: kleiner Server (VPS) | in der Cloud, immer an | Domain mit HTTPS oder Tailscale | einige € im Monat | Vault-Kopie auf dem Server, Abgleich mit Dropbox in beide Richtungen, Wartung |
+| D: Vercel, Netlify | – | – | – | passt nicht: keine dauerhaften Prozesse, kein Watcher, kein SQLite |
+
+Warum A: Vault, Schlüssel und Index bleiben auf dem PC, Live-Updates kommen über den Dropbox-Client, Tailscale
+ersetzt vorerst den Login (Auth.js kann warten), Agenten laufen ohnehin auf GitHub. Folge für den Plan: Der
+Zugang von iPad und Handy kommt früher als Phase 8, ohne eigenen Server. Wird „nur wenn der PC an ist“
+lästig, zieht Cortex unverändert auf einen kleinen Rechner, der immer läuft, oder auf Option C.
 
 **A7 🟡 Schutz-Hook aus dem Plan noch nicht aktiv.** Der `PreToolUse`-Hook, der Claude Code das Schreiben in
 `.env` und in den echten Vault verbietet, steht noch aus. Hooks und Freigaben sind Einstellungen für Claude
@@ -85,6 +97,10 @@ der Demo-Vault bleibt beschreibbar).
 - **D7 ✅** Index merkt sich Schema- und Parser-Version und baut sich bei Änderungen selbst neu auf.
 - **D8 💡** Gleiche Dateinamen in verschiedenen Ordnern: Links gehen derzeit auf den passenden Pfad, sonst
   auf den kürzesten. In Phase 2 an deine Obsidian-Einstellung für neue Links anpassen.
+- **D10 🟡 Dropbox synchronisiert, Git ist nur die Historie.** Ein `.git`-Ordner, den Dropbox mitsynchronisiert,
+  kann kaputtgehen. Für `writeNote()` (Phase 2) liegt das Git-Verzeichnis deshalb außerhalb von Dropbox auf dem PC
+  (`git init --separate-git-dir=…`). Im Vault steht dann nur eine kleine `.git`-Datei, die Obsidian ignoriert.
+  Den Vault-Ordner in Dropbox „offline verfügbar“ machen, sonst sieht Cortex Dateien nur als Platzhalter.
 - **D9 💡** Ähnlichkeitssuche (sqlite-vec) braucht Embeddings. Anthropic bietet keine eigenen an, also ein
   lokales Modell oder ein Anbieter wie Voyage. Erst angehen, wenn die Volltextsuche nicht reicht.
 
@@ -113,8 +129,11 @@ der Demo-Vault bleibt beschreibbar).
 
 ## 5. Offene Fragen aus dem Plan – meine Empfehlung
 
-1. **Wo läuft Cortex?** Hängt davon ab, wo dein Vault heute liegt (iCloud, Obsidian Sync, Dropbox, Git?)
-   und welches Gerät ständig läuft. Empfehlung: Vault als privates Git-Repo, dann ist der Ort flexibel (A6).
+1. **Wo läuft Cortex?** Antwort (4.11.): Vault liegt in Dropbox und wird in Obsidian auf dem iPad genutzt,
+   zieht auf einen Windows-PC. Cortex soll auf iPad, Handy und Computer laufen. Der PC läuft meistens.
+   Aufs iPad kommt der Vault über Dropbox; Claude (claude.ai) ist ebenfalls mit Dropbox verbunden.
+   Zugang von iPad und Handy erst in Phase 8. Richtung: A6, Option A. Cortex braucht auf dem PC die
+   Dropbox-Desktop-App mit dem Vault-Ordner „offline verfügbar“.
 2. **Welches Repo ist welcher Agent?** Lagebild ist das Tagesupdate. Posteingang-demo ist kein
    Mail-Agent (siehe Abschnitt 1).
 3. **Kalender:** Google Calendar plus Uni-Stundenplan als ICS. Falls die Uni keinen ICS-Export bietet,
