@@ -11,6 +11,7 @@ echten Vault aus Dropbox.
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
 | Phase 2: Vault-Module | PR #4 (`phase-2` → `main`) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 3: Kalender und GitHub | PR #5 (`phase-3` → `phase-2`) | fertig, Gate vom Nutzer abgenommen (5.11.) |
+| Phase 4: KI-Kern mit Text | Branch `phase-4` (PR → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
@@ -50,6 +51,23 @@ echten Vault aus Dropbox.
 - Gate selbst prüfen: `/kalender` zeigt diese Woche mit deinen Terminen, `/` (Heute) die Termine von heute und den
   nächsten Termin, `/projekte` bei P0005 den letzten Commit und die offenen Issues.
 
+## Phase 4 (5.11.)
+
+- Checks: typecheck, lint, 96 Vitest-Tests (68 Vault, 28 KI), 47 Playwright-Tests grün, axe im Dock hell und dunkel
+  ohne Fehler. Lighthouse (Handy, Produktions-Build, Demo-Vault): 89–94, Einzelwerte schwanken um die 90 (M12).
+  Das Gespräch lädt erst, wenn der Dock sichtbar ist, und im Leerlauf (vorher Brain 87, Todos 88).
+
+- Entscheidungen (IDEEN.md, Abschnitt 10): Sonnet 5.5 für den Chat, Haiku 5.5 für Routine; die KI liest alles im
+  Index; Verlauf nur in Cortex (`.cortex/chat-<vault>.db`); Inbox frei, Abhaken und neue Aufgaben nur nach Klick.
+- Der Nutzer legt den Schlüssel selbst an (EINRICHTUNG-WINDOWS.md, Schritt 8) und trägt ihn als `CORTEX_CLAUDE_KEY`
+  in `.env` ein. Nie selbst Schlüssel eintippen oder `ANTHROPIC_API_KEY` setzen. Der Client nutzt fest
+  `https://api.anthropic.com`, weil die Claude-Code-Umgebung `ANTHROPIC_BASE_URL` setzt.
+- Gate mit echter KI (nach dem Schlüssel): im Dock „Was steht diese Woche an?“ fragen. Erwartet: Chips „Kalender
+  lesen“ und „Aufgaben lesen“, Antwort nach Tagen mit Links ins Brain. Dann „Hak A00xx ab“: Chip mit „Ausführen“,
+  erst der Klick ändert `planung/aufgaben.md` (Commit in `.cortex-history/`).
+- Die Inbox im echten Vault ist `00_inbox/` (laut Vault-README der Eingang für eigene Gedanken; `raw/inbox/` ist für
+  externe Quellen und bleibt unberührt).
+
 ## Noch offen
 
 1. Vorschläge, die auf den Nutzer warten: M8, M12, D3, D4, A7. Beschlossen, aber noch nicht gebaut: K3 (Termine
@@ -57,7 +75,9 @@ echten Vault aus Dropbox.
 2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
 3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
    (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.
-4. PR #3, dann #4 mergen, danach den Phase-3-PR. Nächste Phase: 4 (KI-Kern) mit `/phase 4`; vorher A2–A4 klären.
+4. PR #3, dann #4, dann #5 mergen, danach den Phase-4-PR. Nächste Phase: 5 (Live-Visualisierungen).
+5. Phase 4, noch offen: KI7 (`append_daily` u. a.), KI8 (Tageszusammenfassung mit Haiku), KI10 (Eval mit echten
+   Fragen, kostet etwas Geld), A4 (eigener Server für die Stimme, Phase 7).
 
 ## Hinweise für die Arbeit auf diesem PC
 

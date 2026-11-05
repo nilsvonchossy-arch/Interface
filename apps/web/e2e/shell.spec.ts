@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Gate von Phase 1: App-Shell mit Befehlspalette, KI-Dock als Platzhalter, hell und dunkel.
+// Gate von Phase 1: App-Shell mit Befehlspalette, KI-Dock, hell und dunkel.
 
 test('Heute zeigt Begrüßung, Beispieldaten-Hinweis und die Karten', async ({ page }) => {
   await page.goto('/');
@@ -52,7 +52,8 @@ test('KI-Dock schließt und öffnet sich, der Zustand bleibt nach dem Neuladen',
   await expect(dock).toHaveAttribute('data-state', 'closed');
   await page.keyboard.press('ControlOrMeta+j');
   await expect(dock).toHaveAttribute('data-state', 'open');
-  await expect(dock.getByText('Frag mich etwas über deinen Vault.')).toBeVisible();
+  // Zeigt das letzte Gespräch oder die Begrüßung; das Eingabefeld ist immer da.
+  await expect(dock.getByLabel('Frage an Cortex')).toBeVisible();
 });
 
 test('Hell/Dunkel wechselt und bleibt gespeichert (Standard hell wie in der Vorlage)', async ({ page }) => {

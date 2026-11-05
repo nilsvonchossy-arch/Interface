@@ -152,3 +152,23 @@ describe('updateFrontmatter', () => {
     });
   });
 });
+
+describe('createTask', () => {
+  it('hängt eine Zeile mit der nächsten ID an die Tabelle an, mit Commit', async () => {
+    const { vault, vaultPath, gitDir } = await setup({ 'planung/aufgaben.md': REGISTER });
+    expect(vault.taskRegisterPath()).toBe('planung/aufgaben.md');
+    const res = await vault.createTask({
+      path: 'planung/aufgaben.md',
+      text: 'Milch | Brot kaufen',
+      area: 'Alltag',
+      dueText: '07.11.2026',
+    });
+    expect(res.id).toBe('A0003');
+    const content = readFileSync(join(vaultPath, 'planung/aufgaben.md'), 'utf8');
+    expect(content).toContain(
+      '| A0002 | Bericht | Garten; P0002 | in_arbeit | — |\n| A0003 | Milch \\| Brot kaufen | Alltag | offen | 07.11.2026 |\n',
+    );
+    expect(vault.tasks().find((t) => t.id === 'A0003')).toMatchObject({ text: 'Milch | Brot kaufen', due: '2026-11-07' });
+    expect(gitLog(gitDir)[0]).toBe('cortex: Aufgabe angelegt: A0003 Milch | Brot kaufen');
+  });
+});

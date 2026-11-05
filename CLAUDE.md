@@ -16,7 +16,10 @@ der Plan.
   echten Vault geprüft (5.11.).
 - Phase 3 (Kalender und GitHub, Branch `phase-3`): Kalender aus der neuesten .ics im Vault (`outputs/kalender`)
   plus Fristen, Kalender-Screen Woche/Monat, Heute mit echten Terminen, Aufgaben und Fokusprojekt, GitHub-Status
-  über `gh`-Anmeldung oder `CORTEX_GITHUB_TOKEN`. Kein Google OAuth (Nutzer nutzt nur den Gehirn-Kalender). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  über `gh`-Anmeldung oder `CORTEX_GITHUB_TOKEN`. Kein Google OAuth (Nutzer nutzt nur den Gehirn-Kalender).
+- Phase 4 (KI-Kern, Branch `phase-4`): Chat im KI-Dock mit Claude Sonnet 5.5 über den Tool Runner des Anthropic
+  SDK (`packages/ai`), Streaming, Werkzeug-Chips, Bestätigungs-Chips für Abhaken und neue Aufgaben, Inbox-Notizen
+  frei, Verlauf in SQLite. Tests mit gespielter KI (`CORTEX_AI=mock`). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -37,6 +40,11 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   `schema.ts` (Pflichtfelder je Typ mit Zod, „Aufräumen“), `ignore.ts` (`.cortexignore`), `indexer.ts`
   (SQLite mit FTS5, Graph), `write.ts` (`writeNote()`, Abhaken), `history.ts` (Git außerhalb des Vaults),
   `vault.ts` (Scan, chokidar-Watcher, Ereignisse, Sichten).
+- `packages/ai`: KI-Kern. `tools.ts` (Werkzeuge mit Zod über `betaZodTool`, lesen nur über den Index),
+  `prompt.ts` (fester Systemtext, Kontext als Systemnachricht im Verlauf), `chat.ts` (Tool Runner mit Streaming,
+  Stopp-Gründe, Client nur mit `CORTEX_CLAUDE_KEY` und fester API-Adresse), `proposals.ts` (Bestätigungen),
+  `store.ts` (SQLite für Verlauf und Vorschläge), `service.ts` (eine Runde: Kontext, Werkzeuge, Speichern),
+  `mock.ts` (gespielte KI für Tests).
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
   - Design System: Tokens und Choreografie-Klassen in `src/app/globals.css`, Zeitwerte in `src/design/motion.ts`,
     Komponenten in `src/components/ui/` (Card mit `index`, Stat, Bars, Donut, CountUp, PillTabs, WeekStrip, Tip,
@@ -50,7 +58,10 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
     Screens halten ihre Daten mit `src/lib/use-vault-data.ts` live (lädt bei jedem Vault-Ereignis nach).
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
     `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
-    hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE).
+    hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE),
+    `/api/chat` (GET Verlauf; POST Frage, Antwort als SSE), `/api/chat/proposals/[id]` (Vorschlag ausführen oder
+    ablehnen). Chat-Dienst in `src/lib/chat.ts`, im Browser `src/lib/chat-client.ts`, Dock in
+    `components/shell/ki-dock.tsx` mit `chat-text.tsx` (Wikilinks werden Links ins Brain).
     GitHub in `src/lib/github.ts` (nur Server, 10 Min. Cache, `CORTEX_GITHUB=mock` für Tests). Heute aus echten
     Daten über `src/lib/heute.ts`, der Rest bleibt Beispiel aus `src/mocks/heute.ts`.
   - Tests in `apps/web/e2e/` (Playwright, axe). Screenshots über das Projekt `screens`.
@@ -69,7 +80,10 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 - Ändert sich die Parser-Logik, `PARSER_VERSION` in `parse.ts` erhöhen; ändert sich das Tabellenschema,
   `SCHEMA_VERSION` in `indexer.ts`. Der Index baut sich dann selbst neu auf.
 - Keine Secrets im Client oder im Vault. Der Claude-Schlüssel heißt `CORTEX_CLAUDE_KEY` und wird explizit an
-  den Client übergeben. `ANTHROPIC_API_KEY` nie setzen, weder im Code noch in `.env` noch im Terminal.
+  den Client übergeben, mit fester Adresse `https://api.anthropic.com` (Claude Code setzt `ANTHROPIC_BASE_URL`).
+  `ANTHROPIC_API_KEY` nie setzen, weder im Code noch in `.env` noch im Terminal.
+- KI-Werkzeuge: Lesen nur über den Index (`.cortexignore` gilt). Schreiben frei nur in die Inbox; alles andere als
+  Vorschlag, den erst der Klick im Chat über `/api/chat/proposals` ausführt. Kein Werkzeug zum Löschen oder Senden.
 - Keine echten Vault-Inhalte ins Repo. Testdaten nur erfunden (Demo-Vault oder Testordner im Temp-Verzeichnis).
 - UI nur mit Komponenten aus dem Design System, Look und Werte nach `docs/DESIGN.md`. Neue Farben nur als Token
   in `globals.css`, Text mit mindestens 4,5:1 Kontrast in hell und dunkel.
@@ -93,7 +107,7 @@ Lighthouse ab 90.
 
 ## Versionen
 
-Node ≥ 22.22 (chokidar 6; auf dem PC läuft 26), pnpm 10.28 (`packageManager`), TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
+Node ≥ 22.22 (chokidar 6; auf dem PC läuft 26), @anthropic-ai/sdk 1.5 (Tool Runner, nur Server), pnpm 10.28 (`packageManager`), TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
 ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63,
 cmdk 1, next-themes, Zustand 5, Prettier 3, d3-force 3 (nur Graph, nachgeladen), ical.js 2 (nur Server). Keine Animationsbibliothek:
 Bewegung läuft über CSS.

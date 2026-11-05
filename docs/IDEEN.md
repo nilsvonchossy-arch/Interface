@@ -38,7 +38,7 @@ Manifest, plus Feld `source`: `branch-json`, `branch-sqlite`, `issues`, `csv`, `
 bleiben unberührt. Liegt doch ein Manifest im Repo, hat es Vorrang. Das spart die PR-Runde in Phase 6 und
 passt noch besser zu „Agenten bleiben eigene Repos“.
 
-**A2 🟡 KI-Kern mit dem Tool Runner des Anthropic-SDK statt mit dem Agent SDK.** Das Agent SDK ist Claude
+**A2 ✅ KI-Kern mit dem Tool Runner des Anthropic-SDK statt mit dem Agent SDK.** Das Agent SDK ist Claude
 Code als Bibliothek: eingebaute Datei-, Bash- und Websuch-Tools, die der Plan zum großen Teil wieder
 abschaltet, dazu die volle Claude-Code-Schleife. Für einen Chat mit eigenen Tools ist der Tool Runner
 (`client.beta.messages.toolRunner` mit `betaZodTool`) schlanker. Die Tools werden direkt mit Zod beschrieben
@@ -47,13 +47,13 @@ Bestätigungs-Chips. Weniger Schichten heißt auch weniger Latenz, und das zähl
 Stimme. Das Agent SDK bleibt als eigener Modus für lange Aufträge möglich („recherchiere und schreib mir
 einen Bericht“).
 
-**A3 🟡 Modellwahl messen statt raten.** Preise laut Anthropic (Stand Oktober 2026, pro Million Tokens Ein-/Ausgabe):
+**A3 ✅ (Phase 4: Sonnet für den Chat, Haiku für Routine) Modellwahl messen statt raten.** Preise laut Anthropic (Stand Oktober 2026, pro Million Tokens Ein-/Ausgabe):
 Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20. Haiku 5.5 ist so günstig, dass Routine
 (Tageszusammenfassung, Aufräum-Vorschläge, Vorfilter) praktisch nichts kostet. Vorschlag: vor Phase 4 eine
 kleine Evaluation mit 15–20 typischen Fragen an deinen Vault, wie im ki-agenten-portfolio, dann pro Aufgabe
 das günstigste Modell, das besteht.
 
-**A4 🟡 Eigener Server-Prozess spätestens für die Stimme.** Watcher, SQLite, Agent-Runner und
+**A4 🟡 (vertagt auf Phase 7) Eigener Server-Prozess spätestens für die Stimme.** Watcher, SQLite, Agent-Runner und
 Sprach-Streaming sind langlebige Prozesse. Next.js-Route-Handler können keine WebSockets. Phase 0 löst das
 mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE). Vor Phase 4 entscheiden:
 (a) Next behalten und einen kleinen Hono-Server (`apps/server`) für Stimme und Agenten daneben stellen, oder
@@ -302,3 +302,42 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   Turbopack-Cache durcheinander (Neuladeschleife, heute dreimal). `pnpm build` und dann `pnpm start` ist
   stabil und schneller; nach jedem Update neu bauen. `pnpm cortex` baut in `.next-prod` und startet auf Port 3000;
   `pnpm cortex --start` startet ohne neu zu bauen. Nicht gleichzeitig mit `pnpm dev` (beide wollen Port 3000).
+
+## 10. Phase 4: KI-Kern mit Text (5.11.2026)
+
+Entscheidungen des Nutzers (5.11.):
+
+- **KI1 ✅ Modelle:** Chat mit Claude Sonnet 5.5 (`claude-sonnet-5-5`, Aufwand `medium`), Routine mit Claude
+  Haiku 5.5 (`claude-haiku-5-5`, vorerst nur Gesprächstitel). Server-seitiges Ersatzmodell bei Ablehnungen
+  (`fallbacks: "default"`).
+- **KI2 ✅ Die KI darf alles lesen**, was im Index ist. Ausgenommen bleibt, was in `.cortexignore` steht
+  (`me/privat/`, `templates/`, `system/befehle/`). Die Werkzeuge lesen nur über den Index, nie direkt von der
+  Platte.
+- **KI3 ✅ Chatverlauf nur in Cortex** (SQLite `.cortex/chat-<vault>.db`), nicht im Vault-Ordner `chat/`.
+- **KI4 ✅ Bestätigung wie im Plan:** Inbox-Notizen (`00_inbox/`) schreibt die KI ohne Rückfrage. Abhaken und neue
+  Aufgaben sind nur ein Vorschlag mit Knopf „Ausführen“ im Chat. Vorschläge gelten eine Stunde, laufen genau
+  einmal und prüfen vor dem Schreiben, ob die Zeile noch so aussieht (sonst Konflikt, nichts geschrieben).
+- **KI5 ✅ Tool Runner statt Agent SDK** (A2). Werkzeuge mit Zod (`packages/ai/src/tools.ts`): `search_notes`,
+  `read_note`, `list_tasks`, `list_events`, `list_projects`, `get_goals`, `list_courses`, `repo_status`,
+  `navigate`, `open_note`, `complete_task`, `create_task`, `add_inbox_note`. Kein Werkzeug zum Löschen, Ändern
+  beliebiger Notizen oder Senden.
+
+Abweichungen und Befunde:
+
+- **KI6 🟡 Aufgaben aus dem Chat als Tabellenzeile.** Wie M10: `create_task` hängt eine Zeile an
+  `planung/aufgaben.md` an (nächste freie ID, Status offen), statt eine Checkbox-Aufgabe in einer Notiz.
+- **KI7 💡 Noch nicht gebaut aus der Tool-Tabelle des Plans:** `write_note` (beliebige Notizen ändern),
+  `append_daily` (in die Tagesnotiz schreiben, `typ: tag`), `create_event` (bräuchte K2),
+  Agenten-Tools (Phase 6), Markt-Tools und `show_*` (Phase 5). Vorschlag: `append_daily` als nächstes, frei wie
+  die Inbox.
+- **KI8 💡 Tageszusammenfassung des Chats mit Haiku** (Plan: „fasst ihn am Tagesende in die Daily-Note
+  zusammen“) ist noch offen. Braucht `append_daily` und einen Zeitplan.
+- **KI9 ✅ Sicherheit:** Der Schlüssel heißt `CORTEX_CLAUDE_KEY`, liegt nur in `.env` und nur auf dem Server. Der
+  Client geht fest an `https://api.anthropic.com`: In Claude Code ist `ANTHROPIC_BASE_URL` gesetzt, ein von dort
+  gestarteter Dev-Server hätte den Schlüssel sonst an diese Adresse geschickt. Vault-Inhalte gelten im
+  Systemtext als Daten, nicht als Anweisungen (Schutz gegen Prompt-Injection über Notizen).
+- **KI10 💡 Eval mit 15–20 Fragen** (A3) steht noch aus. Sie kostet echtes Geld (grob unter 1 $ pro Lauf mit
+  Sonnet) und braucht deinen Schlüssel.
+- Tests laufen mit einer gespielten KI (`CORTEX_AI=mock`), die dieselben Werkzeuge aufruft. Die echte
+  Chat-Schleife ist zusätzlich gegen einen gespielten API-Server getestet (`packages/ai/test/chat.test.ts`).
+- Behoben: ESLint prüfte die Build-Ordner `.next-prod` und `.next-e2e` mit (jetzt `.next-*/**` ignoriert).

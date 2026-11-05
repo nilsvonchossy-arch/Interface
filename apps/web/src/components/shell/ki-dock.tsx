@@ -1,18 +1,30 @@
 'use client';
 
-import { ArrowUp, Check, FileText, Mic, Sparkles, Wrench, X } from 'lucide-react';
-import { useState } from 'react';
+import type { ChatTurn, Proposal, ToolChip as ToolChipData, UiAction } from '@cortex/ai';
+import { ArrowUp, Check, KeyRound, Mic, Sparkles, Square, SquarePen, Wrench, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Tip } from '@/components/ui/tip';
+import { decideProposal, loadChat, newConversation, sendChat, stopChat, useChat } from '@/lib/chat-client';
+import { brainHref } from '@/lib/format';
 import { useUi } from '@/lib/ui-store';
 import { cn } from '@/lib/utils';
+import { ChatText } from './chat-text';
+import { useNavigate } from './use-navigation';
 
-// KI-Dock als Platzhalter (Phase 1). Der KI-Kern kommt in Phase 4, die Stimme in Phase 7.
+// KI-Dock (Phase 4): Chat mit Claude über den Vault. Antworten kommen Wort für Wort, Werkzeug-Aufrufe erscheinen
+// als Chips, schreibende Aktionen als Vorschlag mit „Ausführen“ und „Nein“.
 // Look nach der Design-Vorlage: rechte Spalte (~340 px) als schwebende weiße Karte, Radius 24.
 // Geöffnet und geschlossen wird über die Sidebar (KI-Symbol) oder Strg/⌘ J.
 
-const SUGGESTIONS = ['Was steht diese Woche an?', 'Wie steht der DAX?', 'Was habe ich vergessen?', 'Fasse meinen Tag zusammen'];
+const SUGGESTIONS = [
+  'Was steht diese Woche an?',
+  'Was habe ich vergessen?',
+  'Welche Projekte sind aktiv?',
+  'Fasse meinen Tag zusammen',
+];
 
 export function KiDock() {
   const open = useUi((s) => s.dockOpen);
@@ -34,19 +46,60 @@ export function KiDock() {
           className="reveal-surface h-full overflow-hidden rounded-card bg-surface shadow-card dark:ring-1 dark:ring-line"
           style={{ '--i': 2, '--base': '300ms' } as React.CSSProperties}
         >
-          <DockContent onClose={toggle} />
+          <DockContent onClose={toggle} active={open} />
         </div>
       </div>
     </aside>
   );
 }
 
-export function DockContent({ onClose }: { onClose: () => void }) {
-  const [draft, setDraft] = useState('');
-  const [notice, setNotice] = useState(false);
+/** Wo der Nutzer gerade ist, für die KI. Die Notiz steht im Brain in ?note=. */
+function currentUi(pathname: string) {
+  const params = new URLSearchParams(window.location.search);
+  const note = pathname === '/brain' ? (params.get('note') ?? undefined) : undefined;
+  return { route: pathname, ...(note ? { note } : {}) };
+}
 
-  const submit = () => {
-    if (draft.trim()) setNotice(true);
+/** active: Dock ist offen. Erst dann wird das Gespräch geladen. */
+export function DockContent({ onClose, active = true }: { onClose: () => void; active?: boolean }) {
+  const [draft, setDraft] = useState('');
+  const pathname = usePathname();
+  const navigate = useNavigate();
+  const loaded = useChat((s) => s.loaded);
+  const ready = useChat((s) => s.ready);
+  const mode = useChat((s) => s.mode);
+  const turns = useChat((s) => s.turns);
+  const streaming = useChat((s) => s.streaming);
+  const notice = useChat((s) => s.notice);
+  const scroller = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  // Gespräch erst laden, wenn der Dock sichtbar ist, und erst im Leerlauf: Die Seitendaten gehen vor (Lighthouse).
+  // Unter 1024 px ist die Spalte ausgeblendet (offsetParent null), dort lädt das Handy-Blatt beim Öffnen.
+  useEffect(() => {
+    if (loaded || !active || scroller.current?.offsetParent === null) return;
+    const load = () => void loadChat();
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(load, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(load, 300);
+    return () => clearTimeout(t);
+  }, [loaded, active]);
+
+  // Mitscrollen, solange man unten ist
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+  }, [turns]);
+
+  const onUi = (action: UiAction) => navigate(action.kind === 'navigate' ? action.href : brainHref(action.path));
+
+  const submit = (text = draft) => {
+    if (!text.trim() || streaming) return;
+    setDraft('');
+    void sendChat(text, currentUi(pathname), onUi);
+    input.current?.focus();
   };
 
   return (
@@ -56,44 +109,50 @@ export function DockContent({ onClose }: { onClose: () => void }) {
           <Sparkles className="size-4" />
         </span>
         <span className="text-lg font-semibold tracking-[-0.01em]">Cortex KI</span>
-        <Chip className="ml-1">Platzhalter</Chip>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="KI-Dock schließen"
-          aria-expanded
-          className="ml-auto flex size-8 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"
-        >
-          <X className="size-4" />
-        </button>
+        {mode === 'mock' && <Chip className="ml-1">Test-KI</Chip>}
+        <div className="ml-auto flex items-center gap-1">
+          {turns.length > 0 && (
+            <Tip label="Neues Gespräch">
+              <button
+                type="button"
+                onClick={() => {
+                  newConversation();
+                  input.current?.focus();
+                }}
+                aria-label="Neues Gespräch"
+                className="flex size-8 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"
+              >
+                <SquarePen className="size-4" />
+              </button>
+            </Tip>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="KI-Dock schließen"
+            aria-expanded
+            className="flex size-8 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 pt-3 pb-4">
-        <div>
-          <p className="text-xl font-semibold tracking-[-0.02em]">Frag mich etwas über deinen Vault.</p>
-          <p className="mt-1.5 text-ui leading-relaxed text-fg-3">
-            Ab Phase 4 liest die KI Notizen, Aufgaben und Termine über Tools und antwortet mit Verweisen. Schreibende Aktionen
-            bestätigst du mit einem Klick.
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-fg-3">Vorschläge</p>
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setDraft(s)}
-                className="rounded-full bg-surface-2 px-3.5 py-2 text-left text-ui text-fg-2 transition-[background-color,color,scale] duration-150 hover:bg-accent-soft hover:text-accent-fg active:scale-97"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <ConversationPreview />
+      <div
+        ref={scroller}
+        role="log"
+        aria-label="Gespräch mit Cortex"
+        aria-live="polite"
+        aria-busy={streaming}
+        data-testid="chat-log"
+        data-loaded={loaded}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pt-3 pb-4"
+      >
+        {turns.length === 0 ? (
+          <Welcome ready={ready} onPick={(s) => submit(s)} disabled={streaming || ready === false} />
+        ) : (
+          turns.map((turn, i) => <Turn key={`${turn.at}-${i}`} turn={turn} live={streaming && i === turns.length - 1} />)
+        )}
       </div>
 
       <form
@@ -104,8 +163,8 @@ export function DockContent({ onClose }: { onClose: () => void }) {
         }}
       >
         {notice && (
-          <p className="mb-2 rounded-2xl bg-accent-soft px-3.5 py-2 text-xs text-accent-fg" role="status">
-            Der KI-Kern kommt in Phase 4. Bis dahin bleibt die Frage hier stehen.
+          <p className="mb-2 rounded-2xl bg-pink-soft px-3.5 py-2 text-xs text-danger-fg dark:bg-danger/15" role="alert">
+            {notice}
           </p>
         )}
         <div className="rounded-[1.25rem] bg-surface-2 focus-within:ring-2 focus-within:ring-lavender-ink/40">
@@ -113,12 +172,10 @@ export function DockContent({ onClose }: { onClose: () => void }) {
             Frage an Cortex
           </label>
           <textarea
+            ref={input}
             id="ki-input"
             value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setNotice(false);
-            }}
+            onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
@@ -126,6 +183,7 @@ export function DockContent({ onClose }: { onClose: () => void }) {
               }
             }}
             rows={2}
+            maxLength={4000}
             placeholder="Frag Cortex …"
             className="block w-full resize-none bg-transparent px-4 pt-3 text-ui outline-none placeholder:text-fg-3"
           />
@@ -135,10 +193,16 @@ export function DockContent({ onClose }: { onClose: () => void }) {
                 <Mic />
               </Button>
             </Tip>
-            <span className="ml-auto text-2xs text-fg-3">Enter senden</span>
-            <Button type="submit" size="icon-sm" aria-label="Senden" disabled={!draft.trim()}>
-              <ArrowUp />
-            </Button>
+            <span className="ml-auto text-2xs text-fg-3">{streaming ? 'antwortet …' : 'Enter senden'}</span>
+            {streaming ? (
+              <Button type="button" size="icon-sm" aria-label="Antwort stoppen" onClick={stopChat}>
+                <Square className="size-3 fill-current" />
+              </Button>
+            ) : (
+              <Button type="submit" size="icon-sm" aria-label="Senden" disabled={!draft.trim() || ready === false}>
+                <ArrowUp />
+              </Button>
+            )}
           </div>
         </div>
       </form>
@@ -146,60 +210,137 @@ export function DockContent({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Zeigt, wie Tool-Aufrufe und Bestätigungen ab Phase 4 aussehen. Keine echte Antwort. */
-function ConversationPreview() {
+function Welcome({ ready, onPick, disabled }: { ready: boolean | null; onPick: (s: string) => void; disabled: boolean }) {
   return (
-    <div className="space-y-2.5">
-      <p className="text-xs font-medium text-fg-3">Vorschau: So sieht eine Antwort ab Phase 4 aus</p>
-      <div className="ml-10 rounded-[1.25rem] rounded-br-md bg-ink px-4 py-2.5 text-ui text-ink-fg dark:bg-primary dark:text-primary-fg">
-        Was steht diese Woche an?
-      </div>
-      <div className="space-y-3 rounded-[1.25rem] bg-surface-2 p-4">
-        <div className="flex flex-wrap gap-1.5">
-          <ToolChip name="list_events" result="5 Termine" />
-          <ToolChip name="list_tasks" result="7 fällig" />
-        </div>
-        <p className="text-ui leading-relaxed text-fg-2">
-          Am Donnerstag ist die <NoteRef>Präsentation</NoteRef> in Investition und Finanzierung. Dafür sind noch zwei Aufgaben
-          offen. Die Bewerbung bei der <NoteRef>Muster GmbH</NoteRef> ist seit gestern fällig.
+    <div className="space-y-6">
+      <div>
+        <p className="text-xl font-semibold tracking-[-0.02em]">Frag mich etwas über deinen Vault.</p>
+        <p className="mt-1.5 text-ui leading-relaxed text-fg-3">
+          Ich lese Notizen, Aufgaben und Termine und antworte mit Verweisen. Abhaken und neue Aufgaben bestätigst du mit einem
+          Klick.
         </p>
-        <div className="flex items-center gap-2 rounded-full bg-surface py-1.5 pr-1.5 pl-4">
-          <span className="min-w-0 flex-1 text-xs text-fg-2">„Folien üben“ für Mittwoch anlegen?</span>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-2xs font-medium text-ink-fg dark:bg-primary dark:text-primary-fg"
-          >
-            <Check className="size-3" /> Ja
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-2xs text-fg-3 hover:text-fg"
-          >
-            Nein
-          </button>
+      </div>
+      {ready === false && <NoKey />}
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg-3">Vorschläge</p>
+        <div className="flex flex-wrap gap-2">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              disabled={disabled}
+              onClick={() => onPick(s)}
+              className="rounded-full bg-surface-2 px-3.5 py-2 text-left text-ui text-fg-2 transition-[background-color,color,scale] duration-150 hover:bg-accent-soft hover:text-accent-fg active:scale-97 disabled:pointer-events-none disabled:opacity-45"
+            >
+              {s}
+            </button>
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
-function ToolChip({ name, result }: { name: string; result: string }) {
+function NoKey() {
   return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface px-2.5 text-[11px] text-fg-3">
-      <Wrench className="size-3" aria-hidden />
-      <span className="font-mono">{name}</span>
-      <span className="text-fg-2">· {result}</span>
+    <div className="space-y-2 rounded-[1.25rem] bg-surface-2 p-4 text-ui text-fg-2" data-testid="chat-no-key">
+      <p className="flex items-center gap-2 font-medium text-fg">
+        <KeyRound className="size-4" aria-hidden /> Noch kein Claude-Schlüssel
+      </p>
+      <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed marker:text-fg-3">
+        <li>Auf console.anthropic.com einen API-Schlüssel anlegen und ein Ausgabelimit setzen.</li>
+        <li>
+          In die Datei <code className="font-mono">.env</code> eintragen: <code className="font-mono">CORTEX_CLAUDE_KEY=…</code>
+        </li>
+        <li>Cortex neu starten.</li>
+      </ol>
+    </div>
+  );
+}
+
+function Turn({ turn, live }: { turn: ChatTurn; live: boolean }) {
+  if (turn.role === 'user') {
+    return (
+      <div className="ml-10 rounded-[1.25rem] rounded-br-md bg-ink px-4 py-2.5 text-ui break-words whitespace-pre-wrap text-ink-fg dark:bg-primary dark:text-primary-fg">
+        {turn.text}
+      </div>
+    );
+  }
+  const waiting = live && !turn.text && !turn.error;
+  return (
+    <div className="space-y-3 rounded-[1.25rem] bg-surface-2 p-4" data-testid="chat-answer">
+      {turn.tools && turn.tools.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {turn.tools.map((t) => (
+            <ToolChip key={t.id} chip={t} />
+          ))}
+        </div>
+      )}
+      {waiting && (
+        <p className="flex items-center gap-2 text-ui text-fg-3">
+          <span className="size-1.5 animate-pulse rounded-full bg-lavender-ink" aria-hidden />
+          denkt nach …
+        </p>
+      )}
+      {turn.text && <ChatText text={turn.text} />}
+      {turn.proposals?.map((id) => (
+        <ProposalChip key={id} id={id} />
+      ))}
+      {turn.error && (
+        <p className="text-xs text-danger-fg" role="alert">
+          {turn.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ToolChip({ chip }: { chip: ToolChipData }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 rounded-full bg-surface px-2.5 text-[11px] text-fg-3',
+        chip.status === 'error' && 'text-danger-fg',
+      )}
+      data-testid="tool-chip"
+      data-status={chip.status}
+    >
+      {chip.status === 'running' ? (
+        <span className="size-1.5 animate-pulse rounded-full bg-lavender-ink" aria-hidden />
+      ) : (
+        <Wrench className="size-3" aria-hidden />
+      )}
+      <span>{chip.label}</span>
+      {chip.summary && <span className="max-w-32 truncate text-fg-2">· {chip.summary}</span>}
     </span>
   );
 }
 
-function NoteRef({ children }: { children: React.ReactNode }) {
+function ProposalChip({ id }: { id: string }) {
+  const p: Proposal | undefined = useChat((s) => s.proposals[id]);
+  if (!p) return null;
+  const busy = p.status === 'pending' && p.result === 'läuft';
   return (
-    <span className="inline-flex items-baseline gap-0.5 rounded-md bg-accent-soft px-1 text-accent-fg">
-      <FileText className="size-3 self-center" aria-hidden />
-      {children}
-    </span>
+    <div className="space-y-2 rounded-2xl bg-surface p-3" data-testid="proposal" data-status={p.status}>
+      <div className="min-w-0">
+        <p className="text-xs font-medium break-words text-fg">{p.title}</p>
+        <p className="mt-0.5 text-2xs break-words text-fg-3">{p.detail}</p>
+      </div>
+      {p.status === 'pending' ? (
+        <div className="flex items-center gap-1.5">
+          <Button size="xs" disabled={busy} onClick={() => void decideProposal(id, 'confirm')}>
+            <Check /> {busy ? 'Läuft …' : 'Ausführen'}
+          </Button>
+          <Button size="xs" variant="ghost" disabled={busy} onClick={() => void decideProposal(id, 'reject')}>
+            Nein
+          </Button>
+        </div>
+      ) : (
+        <Chip tone={p.status === 'done' ? 'success' : p.status === 'rejected' ? 'neutral' : 'danger'} className="max-w-full">
+          {p.status === 'done' && <Check aria-hidden />}
+          <span className="truncate">{p.status === 'rejected' ? 'Abgelehnt' : p.result}</span>
+        </Chip>
+      )}
+    </div>
   );
 }
