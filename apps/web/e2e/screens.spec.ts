@@ -115,7 +115,10 @@ test('Screenshots Phase 3', async ({ browser, baseURL }) => {
     ['heute', '/'],
     ['projekte', '/projekte'],
   ];
-  await warmUp(browser, pages.map(([, url]) => url));
+  await warmUp(
+    browser,
+    pages.map(([, url]) => url),
+  );
   for (const theme of ['light', 'dark'] as const) {
     for (const [name, url] of pages) {
       for (const [device, opts] of [
