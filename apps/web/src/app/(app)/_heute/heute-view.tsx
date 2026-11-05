@@ -55,7 +55,7 @@ export function HeuteView({ data }: { data: HeuteData }) {
           icon={<Target />}
           label="Quartalsziele"
           value={<CountUp value={Math.round(goals.average)} suffix=" %" />}
-          hint={`+${goals.delta} Punkte seit letzter Woche`}
+          hint={`Beispieldaten · +${goals.delta} Punkte seit letzter Woche`}
           trend="up"
         >
           <Bars
@@ -79,7 +79,7 @@ export function HeuteView({ data }: { data: HeuteData }) {
               <span className="ml-2 text-lg font-medium tracking-normal text-fg-3">laufend</span>
             </>
           }
-          hint={`${applications.newMatches} neue Treffer vom Jobfinder`}
+          hint={`Beispieldaten · ${applications.newMatches} neue Treffer vom Jobfinder`}
         />
       </div>
 
@@ -97,7 +97,7 @@ export function HeuteView({ data }: { data: HeuteData }) {
       <BriefingCard briefing={data.briefing} index={8} />
 
       <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2">
-        <FocusCard focus={data.focus} index={9} />
+        <FocusCard focus={data.focus} real={data.real.focus} index={9} />
         <AgentsCard agents={data.agents} index={10} />
       </div>
     </PageScroll>
@@ -112,11 +112,14 @@ function Banner({ data, dueToday }: { data: HeuteData; dueToday: number }) {
       <div className="relative max-w-[34rem]">
         <p className="reveal-in-card text-ui text-banner-fg/70" style={{ '--j': 0 } as React.CSSProperties}>
           {data.dateLabel} · KW {data.week}
-          <Chip className="ml-2 bg-white/55 text-banner-fg/80 dark:bg-white/10">Beispieldaten</Chip>
+          {!(data.real.events && data.real.tasks) && (
+            <Chip className="ml-2 bg-white/55 text-banner-fg/80 dark:bg-white/10">Beispieldaten</Chip>
+          )}
         </p>
         <RevealWords text={data.greeting} className="mt-2 text-title font-semibold" />
         <p className="reveal-in-card mt-2 text-sm text-banner-fg/75" style={{ '--j': 1 } as React.CSSProperties}>
-          {data.events.length} Termine, {dueToday} Aufgaben fällig und {data.agents.length} neue Agentenergebnisse.
+          {data.events.length} {data.events.length === 1 ? 'Termin' : 'Termine'} heute, {dueToday}{' '}
+          {dueToday === 1 ? 'Aufgabe' : 'Aufgaben'} fällig.
         </p>
         <div className="reveal-in-card mt-5" style={{ '--j': 2 } as React.CSSProperties}>
           <Button onClick={openDock}>
@@ -147,6 +150,7 @@ function Top3Card({ items, index }: { items: HeuteData['top3']; index: number })
     <Card index={index}>
       <CardHeader>
         <CardTitle>Top 3 für heute</CardTitle>
+        <Chip className="hidden @md:inline-flex">Beispieldaten</Chip>
         <CardAction>
           <Donut value={(count / items.length) * 100} size={40} stroke={7} label={`${count} von ${items.length} erledigt`}>
             <span className="tabular text-[11px] font-semibold">
@@ -328,7 +332,9 @@ function AgendaCard({ data, index }: { data: HeuteData; index: number }) {
                       {past && <span className="sr-only"> (vorbei)</span>}
                     </p>
                     <p className="text-xs text-fg-3">
-                      {running ? 'Läuft gerade' : (e.place ?? (e.kind === 'projekt' ? 'Projekt' : 'Privat'))}
+                      {running
+                        ? 'Läuft gerade'
+                        : (e.place ?? e.category ?? (e.kind === 'projekt' ? 'Projekt' : e.kind === 'uni' ? 'Uni' : 'Privat'))}
                     </p>
                   </div>
                 </div>
@@ -342,7 +348,15 @@ function AgendaCard({ data, index }: { data: HeuteData; index: number }) {
           )}
         </ol>
       </CardContent>
-      <CardFooter>Google Calendar und Uni-Stundenplan folgen in Phase 3</CardFooter>
+      <CardFooter>
+        {data.real.events ? (
+          <Link href="/kalender" className="hover:text-accent-fg">
+            Aus dem Kalender deines Vaults · Woche und Monat im Kalender
+          </Link>
+        ) : (
+          'Beispieldaten · echte Termine aus dem Kalender des Vaults'
+        )}
+      </CardFooter>
     </Card>
   );
 }
@@ -418,11 +432,22 @@ function BriefingCard({ briefing, index }: { briefing: HeuteData['briefing']; in
   );
 }
 
-function FocusCard({ focus, index }: { focus: HeuteData['focus']; index: number }) {
+function FocusCard({ focus, real, index }: { focus: HeuteData['focus']; real: boolean; index: number }) {
+  if (!focus) {
+    return (
+      <Card index={index} className="h-full">
+        <CardHeader>
+          <CardTitle>Fokusprojekt</CardTitle>
+        </CardHeader>
+        <CardContent className="pb-6 text-sm text-fg-3">Kein aktives Projekt gefunden.</CardContent>
+      </Card>
+    );
+  }
   return (
     <Card index={index} className="h-full">
       <CardHeader>
         <CardTitle>Fokusprojekt</CardTitle>
+        {!real && <Chip className="hidden @md:inline-flex">Beispieldaten</Chip>}
         <CardAction>
           <Chip tone="success" dot="var(--success)">
             {focus.status}
@@ -431,20 +456,35 @@ function FocusCard({ focus, index }: { focus: HeuteData['focus']; index: number 
       </CardHeader>
       <CardContent className="space-y-5">
         <div>
-          <p className="text-2xl font-semibold tracking-[-0.02em]">{focus.title}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-fg-2">
-            <CornerDownRight className="size-3.5 text-fg-3" aria-hidden />
-            {focus.nextAction}
-            <span className="text-fg-3">· fällig {focus.due}</span>
+          <p className="text-2xl font-semibold tracking-[-0.02em]">
+            {focus.path ? (
+              <Link href={`/brain?note=${encodeURIComponent(focus.path)}`} className="hover:text-accent-fg">
+                {focus.title}
+              </Link>
+            ) : (
+              focus.title
+            )}
           </p>
+          {focus.nextAction && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-fg-2">
+              <CornerDownRight className="size-3.5 shrink-0 text-fg-3" aria-hidden />
+              <span className="line-clamp-2">{focus.nextAction}</span>
+              {focus.due && <span className="shrink-0 text-fg-3">· fällig {focus.due}</span>}
+            </p>
+          )}
         </div>
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between text-xs">
-            <span className="text-fg-3">Ziel: {focus.goal}</span>
-            <CountUp value={focus.progress} suffix=" %" className="text-sm font-semibold" />
+        {focus.goal && focus.progress !== null && (
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="text-fg-3">Ziel: {focus.goal}</span>
+              <CountUp value={focus.progress} suffix=" %" className="text-sm font-semibold" />
+            </div>
+            <Progress value={focus.progress} aria-label={`Fortschritt ${focus.progress} Prozent`} />
           </div>
-          <Progress value={focus.progress} aria-label={`Fortschritt ${focus.progress} Prozent`} />
-        </div>
+        )}
+        {focus.repo && focus.commits.length === 0 && (
+          <p className="text-xs text-fg-3">Keine Commits geladen (GitHub nicht erreichbar?)</p>
+        )}
         <ul className="space-y-2">
           {focus.commits.map((c) => (
             <li key={c.message} className="flex items-center gap-2 text-xs">
@@ -456,8 +496,12 @@ function FocusCard({ focus, index }: { focus: HeuteData['focus']; index: number 
         </ul>
       </CardContent>
       <CardFooter>
-        <span className="truncate">{focus.repo}</span>
-        <span className="ml-auto shrink-0">{focus.openIssues} offene Issues</span>
+        <span className="truncate">{focus.repo ?? 'Kein Repo verknüpft'}</span>
+        {focus.openIssues !== null && (
+          <span className="ml-auto shrink-0">
+            {focus.openIssues} {focus.openIssues === 1 ? 'offenes Issue' : 'offene Issues'}
+          </span>
+        )}
       </CardFooter>
     </Card>
   );
@@ -468,6 +512,7 @@ function AgentsCard({ agents, index }: { agents: HeuteData['agents']; index: num
     <Card index={index} className="h-full">
       <CardHeader>
         <CardTitle>Neue Agentenergebnisse</CardTitle>
+        <Chip className="hidden @md:inline-flex">Beispieldaten</Chip>
         <CardAction>
           <Button asChild variant="ghost" size="xs">
             <Link href="/agenten">

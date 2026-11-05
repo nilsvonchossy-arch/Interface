@@ -16,7 +16,9 @@ test('Bewegung reduzieren: kein Blur, kein Versatz, Zahlen sofort am Endwert', a
   const card = page.locator('[data-slot="card"]').first();
   await expect(card).toHaveCSS('opacity', '1');
   await expect(card).toHaveCSS('filter', 'none');
-  await expect(page.getByText('Offene Aufgaben').locator('xpath=ancestor::section[1]')).toContainText('19');
+  // Echte Zahl aus dem Vault (seit Phase 3), sofort am Endwert
+  const { tasks } = (await (await page.request.get('/api/tasks')).json()) as { tasks: unknown[] };
+  await expect(page.getByText('Offene Aufgaben').locator('xpath=ancestor::section[1]')).toContainText(String(tasks.length));
 });
 
 test('Schnelles Durchklicken hinterlässt keine hängenden Zustände', async ({ page }) => {

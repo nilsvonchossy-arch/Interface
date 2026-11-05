@@ -8,6 +8,14 @@ export { NOTE_TYPES, isKnownType, noteIssues, type NoteType } from './schema';
 export { CORTEX_TYPES, projectStatus, resolveType, taskStatusFromText, type CortexType, type ProjectStatus } from './typemap';
 export { parseGoals, type GoalItem, type GoalSection, type GoalsFile } from './goals';
 export {
+  deadlineEvents,
+  findNewestIcs,
+  parseIcs,
+  type CalendarEvent,
+  type CalendarRange,
+  type CalendarSourceInfo,
+} from './calendar';
+export {
   buildCourses,
   buildGoalNotes,
   buildProjects,

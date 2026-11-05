@@ -4,6 +4,15 @@
 import { watch, type FSWatcher } from 'chokidar';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {
+  createIcsCache,
+  deadlineEvents,
+  findNewestIcs,
+  parseIcs,
+  type CalendarEvent,
+  type CalendarRange,
+  type CalendarSourceInfo,
+} from './calendar';
 import { parseGoals, type GoalsFile } from './goals';
 import { createHistory, type History } from './history';
 import { CORTEXIGNORE, createIgnoreMatcher, type IgnoreMatcher } from './ignore';
@@ -39,6 +48,8 @@ export interface VaultOptions {
   goalsPath?: string;
   /** Zeitzone für „heute“ beim Abhaken (Standard: Europe/Vienna). */
   timeZone?: string;
+  /** Ordner im Vault, in dem der Vault seinen Kalender als .ics ablegt (Standard: outputs/kalender). */
+  calendarDir?: string;
 }
 
 export interface Vault {
@@ -54,6 +65,8 @@ export interface Vault {
   projects(): ProjectView[];
   courses(): CourseView[];
   goals(): { file: GoalsFile | null; notes: GoalNoteView[] };
+  /** Termine im Zeitraum: neueste Kalenderdatei des Vaults plus Fristen aus Aufgaben und Kursen. */
+  calendar(range: CalendarRange): Promise<{ events: CalendarEvent[]; sources: CalendarSourceInfo[] }>;
   /** Schreibt eine Notiz (Zod-Prüfung, Konfliktschutz, atomar, Git-Commit). */
   writeNote(req: WriteRequest): Promise<WriteResult>;
   /** Hakt eine Aufgabe ab oder öffnet sie wieder. */
@@ -292,6 +305,8 @@ export function createVault(options: VaultOptions): Vault {
     return result;
   };
   const allTasks = () => index.tasks({ status: 'all', limit: 100_000 });
+  const readIcs = createIcsCache(vaultPath);
+  const calendarDir = options.calendarDir ?? 'outputs/kalender';
 
   return {
     vaultPath,
@@ -310,6 +325,31 @@ export function createVault(options: VaultOptions): Vault {
         file: detail ? parseGoals(goalsPath, detail.body) : null,
         notes: buildGoalNotes(index.typed(['goal'])),
       };
+    },
+    async calendar(range) {
+      const sources: CalendarSourceInfo[] = [];
+      const events: CalendarEvent[] = [];
+      const file = await findNewestIcs(vaultPath, calendarDir, ignored);
+      if (file) {
+        try {
+          const own = parseIcs(await readIcs(file), range, file.path);
+          events.push(...own);
+          sources.push({
+            id: 'kalender',
+            label: 'Kalender aus dem Vault',
+            count: own.length,
+            path: file.path,
+            updated: new Date(file.mtime).toISOString(),
+          });
+        } catch (err) {
+          emit({ kind: 'error', message: `Kalender nicht lesbar (${file.path}): ${String(err)}` });
+        }
+      }
+      const deadlines = deadlineEvents(allTasks(), buildCourses(index.typed(['course']), allTasks()), range);
+      events.push(...deadlines);
+      sources.push({ id: 'frist', label: 'Fristen aus Aufgaben und Kursen', count: deadlines.length });
+      events.sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'de'));
+      return { events, sources };
     },
     writeNote: async (req) => afterWrite(await needWriter().writer.writeNote(req)),
     updateTask: async (update) => afterWrite(await updateTask(needWriter().writer, update, timeZone)),

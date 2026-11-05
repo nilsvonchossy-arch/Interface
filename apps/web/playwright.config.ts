@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { cpSync, mkdtempSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -7,6 +7,9 @@ import path from 'node:path';
 // Die Konfiguration wird auch in den Test-Prozessen geladen; die Umgebungsvariable sorgt dafür,
 // dass alle dieselbe Kopie benutzen.
 if (!process.env.CORTEX_E2E_VAULT) {
+  // Frischer Build-Ordner für den Testserver: Ein alter Turbopack-Cache (z. B. nach neuen Routen) lässt Seiten
+  // im Dev-Modus in einer Schleife neu laden („HMR hash mismatch“).
+  rmSync(path.resolve(import.meta.dirname, '.next-e2e'), { recursive: true, force: true });
   const root = mkdtempSync(path.join(tmpdir(), 'cortex-e2e-'));
   const vault = path.join(root, 'demo-vault');
   cpSync(path.resolve(import.meta.dirname, '../../demo-vault'), vault, { recursive: true });
@@ -47,6 +50,8 @@ export default defineConfig({
       CORTEX_HISTORY_DIR: `${process.env.CORTEX_E2E_DATA!}-history`,
       // Eigener Build-Ordner, damit ein laufendes `pnpm dev` nicht gestört wird.
       CORTEX_DIST_DIR: '.next-e2e',
+      // Erfundene GitHub-Daten statt echter API-Aufrufe.
+      CORTEX_GITHUB: 'mock',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

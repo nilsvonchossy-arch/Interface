@@ -5,7 +5,8 @@ import { expect, test } from '@playwright/test';
 test('Heute zeigt Begrüßung, Beispieldaten-Hinweis und die Karten', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /Guten (Morgen|Tag|Abend)/ })).toBeVisible();
-  await expect(page.getByText('Beispieldaten')).toBeVisible();
+  // Termine und Aufgaben sind echt, einzelne Karten bleiben Beispiele bis Phase 6.
+  await expect(page.getByText('Beispieldaten').first()).toBeVisible();
   for (const title of [
     'Top 3 für heute',
     'Fällige Aufgaben',
@@ -80,7 +81,6 @@ test('Sidebar: Indikator wandert sofort beim Klick, Tooltip beim Hover', async (
 
 test('Platzhalter-Screens und 404', async ({ page }) => {
   const screens: [string, string][] = [
-    ['/kalender', 'Kalender kommt in Phase 3'],
     ['/agenten', 'Agenten kommt in Phase 6'],
     ['/maerkte', 'Märkte kommt in Phase 5'],
   ];
