@@ -89,8 +89,8 @@ oder abbrechen, localhost funktioniert in beiden Fällen. Beenden mit `Strg + C`
 | „Ausführung von Skripts … deaktiviert“ | Schritt 1, `Set-ExecutionPolicy …` |
 | `node` oder `pnpm` nicht gefunden | PowerShell neu öffnen; sonst Windows neu anmelden |
 | Fehler bei `better-sqlite3` während `pnpm install` („find Python“) | Schritt 5: `pnpm install --ignore-scripts` |
-| Seite lädt im Dev-Modus ständig neu | `pnpm dev` beenden (`Strg + C`) und neu starten; `pnpm typecheck` nicht parallel laufen lassen |
-| `pnpm e2e` findet keinen Browser | einmalig `pnpm --filter @cortex/web exec playwright install chromium`; vorher `pnpm dev` beenden |
+| Seite lädt im Dev-Modus ständig neu oder hängt | `pnpm dev` beenden (`Strg + C`), Ordner `appsweb.next` löschen, `pnpm dev` neu starten, im Browser `Strg + F5` |
+| `pnpm e2e` findet keinen Browser | einmalig `pnpm --filter @cortex/web exec playwright install chromium` |
 | „Vault nicht gefunden“ in Cortex | Pfad in `.env` prüfen (Schrägstriche nach vorn, Anführungszeichen), `pnpm dev` neu starten |
 | Notizen fehlen oder kommen nicht live | Vault-Ordner in Dropbox „offline verfügbar“; sonst `CORTEX_WATCH_POLLING=1` in `.env` |
 

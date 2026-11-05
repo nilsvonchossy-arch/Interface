@@ -8,6 +8,9 @@ const repoRoot = path.resolve(process.cwd(), '../..');
 loadEnvConfig(repoRoot, undefined, undefined, true);
 
 const nextConfig: NextConfig = {
+  // Eigener Ordner für den Testserver von Playwright: Teilen sich zwei Next-Prozesse `.next`, gerät der
+  // Turbopack-Cache durcheinander und der Dev-Server lädt jede Seite in einer Schleife neu.
+  distDir: process.env.CORTEX_DIST_DIR || '.next',
   // Das Vault-Paket wird als TypeScript-Quelle eingebunden.
   transpilePackages: ['@cortex/vault'],
   // Native bzw. dateisystemnahe Pakete nicht bündeln.

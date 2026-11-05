@@ -76,9 +76,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
 - Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.
-- `pnpm typecheck` (ruft `next typegen`) nicht parallel zu `pnpm dev`: danach lud der Dev-Server jede Seite in
-  einer Schleife neu. Bei Schleifen den Dev-Server neu starten. `pnpm e2e` startet einen eigenen Server, vorher
-  `pnpm dev` beenden.
+- Lädt der Dev-Server jede Seite in einer Schleife neu („HMR hash mismatch“), ist der Turbopack-Cache kaputt:
+  `pnpm dev` beenden, `apps/web/.next` löschen, neu starten. Ursache war ein zweiter Next-Prozess im selben Ordner;
+  `pnpm e2e` nutzt deshalb `.next-e2e` (`CORTEX_DIST_DIR`) und darf parallel zu `pnpm dev` laufen.
 
 ## Definition of Done
 

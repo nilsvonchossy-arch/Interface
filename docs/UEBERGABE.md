@@ -50,8 +50,9 @@ echten Vault aus Dropbox.
 - Installieren: `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver` (better-sqlite3 hat
   das Windows-Paket schon, node-gyp würde sonst Python verlangen). pnpm genau 10.28.0.
 - `git config core.autocrlf false` ist im Repo gesetzt. Git-Autor lokal `Claude <noreply@anthropic.com>`.
-- `pnpm e2e` startet einen eigenen Dev-Server: vorher `pnpm dev` beenden und während des Laufs keine Dateien ändern.
-  Lädt der Dev-Server Seiten in einer Schleife neu, ihn neu starten.
+- `pnpm e2e` startet einen eigenen Dev-Server mit eigenem Build-Ordner `.next-e2e`, `pnpm dev` darf weiterlaufen.
+  Lädt der Dev-Server Seiten in einer Schleife neu („HMR hash mismatch“): beenden, `apps/web/.next` löschen, neu
+  starten. Das passierte am 5.11. dreimal, Ursache war ein zweiter Next-Prozess im selben `.next`.
 - Der Dev-Server hält den Vault-Dienst in `globalThis`; ändert sich dessen Schnittstelle, `SERVICE_VERSION` in
   `apps/web/src/lib/vault.ts` erhöhen (Parser-Änderungen erkennt er über `PARSER_VERSION`).
 - Das eingebaute Browserfenster der Desktop-App zeigt im versteckten Zustand keine Einblend-Animation: zum Ansehen

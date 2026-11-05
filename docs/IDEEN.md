@@ -254,8 +254,9 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver`.
 - Behoben: Das eigene SSE-Ereignis `error` heißt wie das eingebaute Fehler-Ereignis von `EventSource`. Bei
   Verbindungsabbruch warf die App „"undefined" is not valid JSON“.
-- Gefunden: Läuft `pnpm typecheck` (`next typegen`) parallel zu `pnpm dev`, lädt der Dev-Server danach jede Seite in
-  einer Schleife neu. Abhilfe: Dev-Server neu starten.
+- Behoben: Teilten sich Dev-Server und Playwright-Testserver (oder `next build`) den Ordner `apps/web/.next`, geriet
+  der Turbopack-Cache durcheinander („HMR hash mismatch“): Jede Seite lud im Sekundentakt neu. Der Testserver
+  nutzt jetzt `.next-e2e`. Tritt es doch auf: `apps/web/.next` löschen und `pnpm dev` neu starten.
 - **M11 🟡 Lighthouse mit dem echten Vault.** Produktions-Build, Handy-Simulation, 5.11.: mit dem Demo-Vault alle
   sieben Seiten 90–94 (wie Phase 1). Mit dem echten Vault (465 Notizen, 81 Aufgaben) Heute 92, Brain 89, Design 90,
   Todos 88, Projekte 91, Ziele 92, Uni 94; Bedienbarkeit, Best Practices und SEO überall 100. Brain zeigt deshalb

@@ -45,6 +45,8 @@ export default defineConfig({
       VAULT_PATH: process.env.CORTEX_E2E_VAULT!,
       CORTEX_DATA_DIR: process.env.CORTEX_E2E_DATA!,
       CORTEX_HISTORY_DIR: `${process.env.CORTEX_E2E_DATA!}-history`,
+      // Eigener Build-Ordner, damit ein laufendes `pnpm dev` nicht gestört wird.
+      CORTEX_DIST_DIR: '.next-e2e',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },
