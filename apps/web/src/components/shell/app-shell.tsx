@@ -7,6 +7,7 @@ import { timing } from '@/design/motion';
 import { isMod, isTyping } from '@/lib/platform';
 import type { UiPrefs } from '@/lib/prefs';
 import { UiStoreProvider, useUi } from '@/lib/ui-store';
+import { LazyStage } from '../visuals/lazy-stage';
 import { cn } from '@/lib/utils';
 import { VaultEventsProvider } from '@/lib/vault-events';
 import { KiDock } from './ki-dock';
@@ -68,6 +69,7 @@ function ShellFrame({ vaultName, children }: { vaultName: string; children: Reac
       <Sidebar vaultName={vaultName} />
       <main id="inhalt" className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <PageTransition>{children}</PageTransition>
+        <LazyStage variant="main" />
       </main>
       <KiDock />
     </div>

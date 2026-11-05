@@ -8,10 +8,11 @@ import type { Vault } from '@cortex/vault';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { repoStatus } from './github';
+import { getMarkets } from './markets';
 import { TIME_ZONE, getVault, vaultConfig } from './vault';
 
 // Erhöhen, wenn sich die Schnittstelle des Chat-Dienstes ändert (Dev-Modus ersetzt dann den alten).
-const CHAT_VERSION = 1;
+const CHAT_VERSION = 2;
 
 const holder = globalThis as unknown as {
   __cortexChat?: { key: string; store: ChatStore; vault: Vault; service: ChatService };
@@ -43,6 +44,7 @@ export async function getChat(): Promise<ChatService> {
     inboxDir: process.env.CORTEX_INBOX_DIR?.trim() || undefined,
     // GitHub nur lesend (mit CORTEX_GITHUB=mock erfundene Daten)
     repoStatus,
+    markets: getMarkets(),
   });
   holder.__cortexChat = { key, store, vault, service };
   return service;

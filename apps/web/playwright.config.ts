@@ -54,6 +54,8 @@ export default defineConfig({
       CORTEX_GITHUB: 'mock',
       // Gespielte KI statt Claude: kein Schlüssel, keine Kosten, feste Antworten über die echten Werkzeuge.
       CORTEX_AI: 'mock',
+      // Erfundene Kurse statt Yahoo.
+      CORTEX_MARKET: 'mock',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

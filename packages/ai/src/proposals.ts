@@ -2,6 +2,7 @@
 // Erst der Klick des Nutzers führt ihn über writeNote() aus (mit Git-Commit). Die KI selbst kann nie bestätigen:
 // confirm() wird nur von der API-Route aufgerufen, die kein Werkzeug erreicht.
 
+import { DEFAULT_WATCHLIST } from '@cortex/markets';
 import type { Vault } from '@cortex/vault';
 import { randomUUID } from 'node:crypto';
 import type { ChatStore } from './store';
@@ -70,6 +71,14 @@ export function createProposals(store: Pick<ChatStore, 'saveProposal' | 'getProp
         if (a.kind === 'complete_task') {
           const res = await vault.updateTask({ path: a.path, line: a.line, expected: a.expected, done: true });
           p.result = `erledigt${res.commit ? ` (Commit ${res.commit.slice(0, 7)})` : ''}`;
+        } else if (a.kind === 'watchlist_add') {
+          const current = (await vault.dashboard()).watchlist ?? DEFAULT_WATCHLIST;
+          if (current.includes(a.symbol)) {
+            p.result = 'war schon in der Watchlist';
+          } else {
+            const res = await vault.setWatchlist([...current, a.symbol], `Watchlist: ${a.name} (${a.symbol}) hinzugefügt`);
+            p.result = `hinzugefügt${res.commit ? ` (Commit ${res.commit.slice(0, 7)})` : ''}`;
+          }
         } else {
           const res = await vault.createTask({
             path: a.path,

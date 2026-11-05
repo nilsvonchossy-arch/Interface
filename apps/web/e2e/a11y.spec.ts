@@ -16,6 +16,7 @@ const PAGES = [
   '/uni',
   '/kalender',
   '/kalender?ansicht=monat',
+  '/maerkte',
 ];
 
 test.beforeAll(async ({ browser }) => {

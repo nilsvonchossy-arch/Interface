@@ -22,7 +22,10 @@ der Plan.
   frei, Verlauf in SQLite. Tests mit gespielter KI (`CORTEX_AI=mock`).
 - Nachfragen (Branch `nachfragen`, IDEEN.md Abschnitt 11): Karte „Das Gehirn fragt nach“ in Uni, Todos, Projekte und
   Ziele. Ergebnisse nach Prüfungen als Tabelle in der Kursnotiz, überfällige Aufgaben, fehlende Angaben, stille
-  Projekte. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  Projekte.
+- Phase 5 (Live-Visualisierungen, Branch `phase-5`): Bühne neben dem Chat mit eigenen Charts (SVG, CSS-Animation),
+  Kennzahlen, Tabellen, Zeitachsen, Graph und Medien; Marktdaten über `yahoo-finance2` (`packages/markets`); Tab Märkte;
+  Pins und Watchlist in `outputs/cortex/dashboard.md`, Heute zeigt „Angepinnt“. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -44,12 +47,15 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   (SQLite mit FTS5, Graph), `write.ts` (`writeNote()`, Abhaken), `history.ts` (Git außerhalb des Vaults),
   `vault.ts` (Scan, chokidar-Watcher, Ereignisse, Sichten), `questions.ts` (Nachfragen aus Regeln, Antworten
   prüfen), `results.ts` (Tabelle „Ergebnisse“ in Kursnotizen), `question-state.ts` („Später“ und „Nicht mehr fragen“
-  in SQLite unter `.cortex/`).
+  in SQLite unter `.cortex/`), `dashboard.ts` (Dashboard-Notiz mit `cortex-card`- und `cortex-watchlist`-Blöcken).
 - `packages/ai`: KI-Kern. `tools.ts` (Werkzeuge mit Zod über `betaZodTool`, lesen nur über den Index),
   `prompt.ts` (fester Systemtext, Kontext als Systemnachricht im Verlauf), `chat.ts` (Tool Runner mit Streaming,
   Stopp-Gründe, Client nur mit `CORTEX_CLAUDE_KEY` und fester API-Adresse), `proposals.ts` (Bestätigungen),
   `store.ts` (SQLite für Verlauf und Vorschläge), `service.ts` (eine Runde: Kontext, Werkzeuge, Speichern),
-  `mock.ts` (gespielte KI für Tests).
+  `mock.ts` (gespielte KI für Tests), `visuals.ts` (Zod-Schemas der Bühne, auch als `@cortex/ai/visuals` für den
+  Browser), `stage-tools.ts` (`market_*`, `show_*`, `add_to_watchlist`).
+- `packages/markets`: Marktdaten hinter `MarketProvider` (`yahoo.ts` über yahoo-finance2, `mock.ts`), Zwischenspeicher
+  in `index.ts`; Typen und Schemas auch als `@cortex/markets/types` für den Browser.
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
   - Design System: Tokens und Choreografie-Klassen in `src/app/globals.css`, Zeitwerte in `src/design/motion.ts`,
     Komponenten in `src/components/ui/` (Card mit `index`, Stat, Bars, Donut, CountUp, PillTabs, WeekStrip, Tip,
@@ -64,6 +70,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
     `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
     hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE),
+    `/api/markets` (Kurse), `/api/markets/history`, `/api/markets/search`, `/api/dashboard` (GET; POST pin, unpin,
+    watchlist). Bühne in `components/visuals/` (`chart.tsx`, `blocks.tsx`, `visual-card.tsx`, `stage.tsx`, nachgeladen
+    über `lazy-stage.tsx`), Zustand in `src/lib/stage-store.ts`, Server-Teil `src/lib/markets.ts`, Screen `maerkte/`.
     `/api/questions` (GET `?screen=`; POST beantwortet, `later`/`never` stellen zurück), Karte in
     `components/questions/nachfragen.tsx`, Server-Teil `src/lib/questions.ts`.
     `/api/chat` (GET Verlauf; POST Frage, Antwort als SSE), `/api/chat/proposals/[id]` (Vorschlag ausführen oder
@@ -99,7 +108,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 - Klassen über `cn()` zusammenführen. Neue eigene Tailwind-Größen in `src/lib/utils.ts` bei tailwind-merge
   eintragen, sonst verschwinden sie.
 - Count-ups schreiben denselben Textknoten um (nicht ersetzen), sonst verschiebt sich die LCP-Messung.
-- Selten genutzte Teile (Palette, Overlays) mit `next/dynamic` erst bei Bedarf laden.
+- Selten genutzte Teile (Palette, Overlays, Bühne, angepinnte Karten) mit `next/dynamic` erst bei Bedarf laden.
+- Browser-Code importiert aus den Paketen nur `@cortex/ai/visuals` und `@cortex/markets/types` (Laufzeit) bzw. `import type`;
+  die Hauptexporte ziehen SDK, SQLite und Yahoo mit.
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
 - Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.

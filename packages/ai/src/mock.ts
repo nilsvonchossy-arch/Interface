@@ -9,6 +9,16 @@ import type { ChatEvent } from './types';
 
 export const MOCK_MODEL = 'mock';
 
+/** Stichwörter für Kurs-Fragen */
+const MARKET_WORDS: Record<string, string> = {
+  dax: '^GDAXI',
+  's&p': '^GSPC',
+  'msci world': 'EUNL.DE',
+  bitcoin: 'BTC-EUR',
+  gold: 'GC=F',
+  'euro/dollar': 'EURUSD=X',
+};
+
 interface MockOptions {
   history: BetaMessageParam[];
   userText: string;
@@ -47,7 +57,27 @@ export async function runMockChat(opts: MockOptions): Promise<ChatResult> {
   let text: string;
 
   const taskId = /\b(A\d{3,})\b/i.exec(opts.userText)?.[1]?.toUpperCase();
-  if (taskId && /hak|erledigt/.test(q)) {
+  const market = Object.entries(MARKET_WORDS).find(([word]) => q.includes(word))?.[1];
+  if (market && /wie steht|kurs|chart|zeig/.test(q)) {
+    const res = await call('show_chart', { market: { symbol: market, range: '6mo' } });
+    const fmt = new Intl.NumberFormat('de-AT', { maximumFractionDigits: 2 });
+    text = res.error
+      ? `Das ging nicht: ${String(res.error)}`
+      : `Auf der Bühne: ${fmt.format(Number(res.last))} ${String(res.currency ?? '')}, in sechs Monaten ${
+          Number(res.changePercent) >= 0 ? '+' : ''
+        }${fmt.format(Number(res.changePercent))} %.`;
+  } else if (/kennzahl|überblick|zahlen/.test(q)) {
+    const open = (await call('list_tasks', {})).total as number;
+    const overdue = (await call('list_tasks', { due_before: addDays(today, -1) })).total as number;
+    await call('show_kpis', {
+      title: 'Dein Überblick',
+      items: [
+        { label: 'Offene Aufgaben', value: open },
+        { label: 'Überfällig', value: overdue },
+      ],
+    });
+    text = `Du hast ${open} offene Aufgaben, ${overdue} davon überfällig.`;
+  } else if (taskId && /hak|erledigt/.test(q)) {
     const res = await call('complete_task', { id: taskId });
     text = res.error
       ? `Das ging nicht: ${String(res.error)}`

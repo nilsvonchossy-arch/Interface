@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -31,11 +32,14 @@ import { WeekStrip } from '@/components/ui/week-strip';
 import { cn } from '@/lib/utils';
 import type { HeuteData, HeuteEvent, HeuteStory, HeuteTask } from '@/mocks/heute';
 
+// Angepinnte Karten nur laden, wenn es welche gibt (Charts sind nicht im Start-Bundle).
+const PinnedCards = dynamic(() => import('@/components/visuals/pinned').then((m) => m.PinnedCards), { ssr: false });
+
 // Heute-Screen im Aufbau der Design-Vorlage (Anhang A): Banner oben, darunter Kennzahl-Karten,
 // dann Top 3 und Aufgaben links, nächster Termin (dunkle Akzentkarte) und Woche rechts.
 // Die Zahl an „index“ ist die Lesereihenfolge für das gestaffelte Einblenden.
 
-export function HeuteView({ data }: { data: HeuteData }) {
+export function HeuteView({ data, pinned = 0 }: { data: HeuteData; pinned?: number }) {
   const dueToday = data.tasks.filter((t) => t.bucket === 'heute' || t.bucket === 'ueberfaellig').length;
   const { openTasks, goals, applications } = data.kpis;
   return (
@@ -93,6 +97,8 @@ export function HeuteView({ data }: { data: HeuteData }) {
           <AgendaCard data={data} index={7} />
         </div>
       </div>
+
+      {pinned > 0 && <PinnedCards expected={pinned} />}
 
       <BriefingCard briefing={data.briefing} index={8} />
 

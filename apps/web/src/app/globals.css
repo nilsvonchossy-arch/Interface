@@ -353,6 +353,45 @@
   animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + 80ms);
 }
 
+/* Charts der Bühne (Phase 5): Die Linie zeichnet sich von links ein. Ein Clip-Rechteck wächst per scaleX,
+   Balken wachsen je Säule von unten. Eigene Verzögerung (--chart-delay), weil Bühnenkarten später erscheinen. */
+.chart-reveal {
+  transform-origin: 0 0;
+  animation: grow-x 1100ms var(--ease-expo) backwards;
+  animation-delay: var(--chart-delay, 160ms);
+}
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 700ms var(--ease-expo) backwards;
+  animation-delay: calc(var(--chart-delay, 160ms) + var(--k, 0) * 18ms);
+}
+.chart-span {
+  transform-origin: left;
+  animation: grow-x 700ms var(--ease-expo) backwards;
+  animation-delay: calc(var(--chart-delay, 160ms) + var(--k, 0) * 40ms);
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+    filter: blur(6px);
+  }
+}
+/* Karte fährt auf der Bühne ein */
+.stage-in {
+  animation: stage-in 420ms var(--ease-out) backwards;
+}
+@keyframes stage-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.stage-panel-in {
+  animation: stage-panel-in 320ms var(--ease-out) backwards;
+}
+
 /* Intro beim ersten Laden (Abschnitt 4.3): Hintergrund, Sidebar wächst von oben, Icons von oben nach unten */
 @keyframes bg-in {
   from {
@@ -427,6 +466,11 @@
   .grow-y,
   .grow-x,
   .draw-ring,
+  .chart-reveal,
+  .chart-bar,
+  .chart-span,
+  .stage-in,
+  .stage-panel-in,
   .intro-bg,
   .intro-sidebar,
   .intro-icon,

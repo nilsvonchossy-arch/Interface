@@ -11,6 +11,8 @@ echten Vault aus Dropbox.
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
 | Phase 2: Vault-Module | PR #4 (`phase-2` → `main`) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 3: Kalender und GitHub | PR #5 (`phase-3` → `phase-2`) | fertig, Gate vom Nutzer abgenommen (5.11.) |
+| Nachfragen (Idee des Nutzers) | PR #7 (`nachfragen` → `phase-4`) | fertig |
+| Phase 5: Live-Visualisierungen | Branch `phase-5` (PR → `nachfragen`) | gebaut, Gate mit gespielter KI bestanden, Yahoo echt getestet |
 | Phase 4: KI-Kern mit Text | PR #6 (`phase-4` → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
@@ -73,6 +75,19 @@ echten Vault aus Dropbox.
 - Branch `nachfragen` auf `phase-4`. Entscheidungen N1–N3 in IDEEN.md, Abschnitt 11: Karte im Tab, vier Fragearten,
   Ergebnisse als Tabelle `## Ergebnisse` in der Kursnotiz. Alles regelbasiert, ohne KI-Kosten.
 - Im echten Vault fragt Uni zuerst nach Quiz 1 in Grundlagen Wirtschaftsinformatik (vorbei seit 25.10.).
+
+## Phase 5 (5.11.)
+
+- Branch `phase-5` auf `nachfragen`. Entscheidungen L1–L4 in IDEEN.md, Abschnitt 13: Pins und Watchlist in
+  `outputs/cortex/dashboard.md`, sechs Startwerte, eigene Charts, Daten über yahoo-finance2.
+- Echttest im Produktions-Build (5.11.): Yahoo liefert alle sechs Werte, den DAX-Verlauf und die Suche. Im echten
+  Vault ist noch nichts angepinnt (die Dashboard-Notiz entsteht erst beim ersten Pin).
+- Ohne Claude-Schlüssel geht die Bühne nur über den Tab Märkte (Pin dort); im Chat braucht sie die KI.
+- Checks: typecheck, lint, 122 Vitest-Tests (83 Vault, 34 KI, 5 Märkte; der Yahoo-Test läuft mit
+  `CORTEX_MARKET_LIVE=1`), 57 Playwright-Tests, axe auf Märkte und Bühne. Lighthouse (Handy, Demo-Vault) 88–94,
+  schwankend wie in den Phasen davor (M12).
+- Browser-Code darf aus den Paketen zur Laufzeit nur `@cortex/ai/visuals`, `@cortex/ai/youtube` und
+  `@cortex/markets/types` importieren, sonst landen SDK, SQLite, Yahoo oder Zod im Bundle.
 
 ## Noch offen
 

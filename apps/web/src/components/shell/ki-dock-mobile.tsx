@@ -1,10 +1,12 @@
 'use client';
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { closeStage, stageStore } from '@/lib/stage-store';
 import { useUi } from '@/lib/ui-store';
+import { LazyStage } from '../visuals/lazy-stage';
 import { DockContent } from './ki-dock';
 
-/** Unter 1024 px: KI-Dock als Blatt von unten. Wird erst beim ersten Öffnen geladen. */
+/** Unter 1024 px: KI-Dock als Blatt von unten. Wird erst beim ersten Öffnen geladen. Die Bühne liegt im Blatt. */
 export function MobileKiDock() {
   const open = useUi((s) => s.mobileDockOpen);
   const setOpen = useUi((s) => s.setMobileDockOpen);
@@ -20,10 +22,18 @@ export function MobileKiDock() {
           e.preventDefault();
           (e.currentTarget as HTMLElement | null)?.focus();
         }}
+        // Escape schließt zuerst die Bühne, erst danach das Blatt
+        onEscapeKeyDown={(e) => {
+          if (stageStore.getState().open) {
+            e.preventDefault();
+            closeStage();
+          }
+        }}
       >
         <SheetTitle className="sr-only">KI-Dock</SheetTitle>
         <SheetDescription className="sr-only">Fragen an Cortex über Notizen, Aufgaben und Termine.</SheetDescription>
         <DockContent onClose={() => setOpen(false)} />
+        <LazyStage variant="sheet" />
       </SheetContent>
     </Sheet>
   );

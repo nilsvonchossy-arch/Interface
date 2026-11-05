@@ -12,5 +12,9 @@ export default async function HeutePage() {
   const data = await getVault()
     .then((vault) => buildHeuteFromVault(vault, TIME_ZONE))
     .catch(() => buildHeute());
-  return <HeuteView data={data} />;
+  // Nur zählen (liest die Dashboard-Notiz); die Karten selbst lädt der Browser.
+  const pinned = await getVault()
+    .then(async (vault) => (await vault.dashboard()).cards.length)
+    .catch(() => 0);
+  return <HeuteView data={data} pinned={pinned} />;
 }

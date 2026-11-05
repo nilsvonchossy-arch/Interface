@@ -66,6 +66,15 @@ export {
   type QuestionScreen,
 } from './questions';
 export { openQuestionState, type QuestionState } from './question-state';
+export {
+  addCard,
+  emptyDashboard,
+  parseDashboard,
+  removeCard,
+  setWatchlist,
+  type DashboardCard,
+  type DashboardFile,
+} from './dashboard';
 export { FINAL_GRADE_LABEL, appendResultRow, finalGrade, parseResults, type CourseResult } from './results';
 export { createIgnoreMatcher, CORTEXIGNORE } from './ignore';
 export { VaultIndex, toFtsQuery } from './indexer';

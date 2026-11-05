@@ -213,3 +213,66 @@ test('Screenshots Nachfragen', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Phase 5 (gespielte KI, erfundene Kurse): Bühne mit DAX-Chart, Märkte, Heute mit angepinnter Karte.
+test('Screenshots Phase 5', async ({ browser, baseURL }) => {
+  test.setTimeout(400_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-5');
+  mkdirSync(out, { recursive: true });
+  await warmUp(browser, ['/', '/maerkte']);
+
+  // Einmal anpinnen, damit Heute eine Karte zeigt
+  const setup = await browser.newPage({ baseURL: base, viewport: DESKTOP.viewport });
+  await setup.goto('/');
+  await setup.locator('[data-testid="chat-log"][data-loaded="true"]').waitFor();
+  const dock = setup.getByTestId('ki-dock');
+  await dock.getByLabel('Frage an Cortex').fill('Wie steht der DAX?');
+  await dock.getByLabel('Frage an Cortex').press('Enter');
+  const card = setup.getByTestId('stage').getByTestId('visual').first();
+  await card.getByRole('button', { name: 'Anpinnen' }).click();
+  await card.getByRole('button', { name: 'Angepinnt' }).waitFor();
+  await setup.close();
+
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [device, opts] of [
+      ['desktop', DESKTOP],
+      ['handy', MOBILE],
+    ] as const) {
+      const context = await browser.newContext({ ...opts, baseURL: base });
+      await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+      const page = await context.newPage();
+
+      // Bühne: auf dem Handy über das KI-Blatt
+      await page.goto('/');
+      await page.locator('#inhalt').waitFor();
+      await page.waitForTimeout(1500);
+      if (device === 'handy') {
+        await page.locator('nav[aria-label="Navigation"]').getByRole('button', { name: 'KI fragen' }).click();
+        await page.waitForTimeout(600);
+      }
+      const input = page.getByLabel('Frage an Cortex').last();
+      await input.fill('Wie steht der DAX?');
+      await input.press('Enter');
+      await page
+        .locator('[data-testid="stage"][data-variant="' + (device === 'handy' ? 'sheet' : 'main') + '"]')
+        .getByRole('img')
+        .first()
+        .waitFor();
+      await page.waitForTimeout(1600);
+      await page.screenshot({ path: path.join(out, `buehne-${theme}-${device}.png`) });
+
+      await page.goto('/maerkte');
+      await page.getByTestId('market-chart').getByRole('img').waitFor();
+      await page.waitForTimeout(1800);
+      await page.screenshot({ path: path.join(out, `maerkte-${theme}-${device}.png`) });
+
+      await page.goto('/');
+      await page.getByTestId('pinned').getByRole('img').waitFor();
+      await page.getByTestId('pinned').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1600);
+      await page.screenshot({ path: path.join(out, `heute-angepinnt-${theme}-${device}.png`) });
+      await context.close();
+    }
+  }
+});

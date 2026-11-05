@@ -1,14 +1,15 @@
 'use client';
 
 import type { ChatTurn, Proposal, ToolChip as ToolChipData, UiAction } from '@cortex/ai';
-import { ArrowUp, Check, KeyRound, Mic, Sparkles, Square, SquarePen, Wrench, X } from 'lucide-react';
+import { ArrowUp, Check, KeyRound, Mic, Presentation, Sparkles, Square, SquarePen, Wrench, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Tip } from '@/components/ui/tip';
 import { decideProposal, loadChat, newConversation, sendChat, stopChat, useChat } from '@/lib/chat-client';
 import { brainHref } from '@/lib/format';
+import { showOnStage } from '@/lib/stage-store';
 import { useUi } from '@/lib/ui-store';
 import { cn } from '@/lib/utils';
 import { ChatText } from './chat-text';
@@ -73,6 +74,8 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
   const notice = useChat((s) => s.notice);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Eigene ID je Dock: Desktop-Spalte und Handy-Blatt können gleichzeitig im DOM sein.
+  const inputId = useId();
 
   // Gespräch erst laden, wenn der Dock sichtbar ist, und erst im Leerlauf: Die Seitendaten gehen vor (Lighthouse).
   // Unter 1024 px ist die Spalte ausgeblendet (offsetParent null), dort lädt das Handy-Blatt beim Öffnen.
@@ -168,12 +171,12 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
           </p>
         )}
         <div className="rounded-[1.25rem] bg-surface-2 focus-within:ring-2 focus-within:ring-lavender-ink/40">
-          <label htmlFor="ki-input" className="sr-only">
+          <label htmlFor={inputId} className="sr-only">
             Frage an Cortex
           </label>
           <textarea
             ref={input}
-            id="ki-input"
+            id={inputId}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -281,6 +284,23 @@ function Turn({ turn, live }: { turn: ChatTurn; live: boolean }) {
           <span className="size-1.5 animate-pulse rounded-full bg-lavender-ink" aria-hidden />
           denkt nach …
         </p>
+      )}
+      {turn.visuals && turn.visuals.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {turn.visuals.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => showOnStage(v)}
+              className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-lavender-soft px-3 text-xs font-medium text-ink transition-colors hover:bg-lavender"
+              data-testid="visual-chip"
+            >
+              <Presentation className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{v.title}</span>
+              <span className="sr-only">auf der Bühne zeigen</span>
+            </button>
+          ))}
+        </div>
       )}
       {turn.text && <ChatText text={turn.text} />}
       {turn.proposals?.map((id) => (

@@ -1,6 +1,8 @@
 // Gemeinsame Typen des KI-Kerns. Alles hier ist JSON-serialisierbar (Ereignisse gehen per SSE an den Browser).
 
+import type { Markets } from '@cortex/markets';
 import type { Vault } from '@cortex/vault';
+import type { Visual } from './visuals';
 
 /** Wo der Nutzer gerade ist; wird bei jeder Frage mitgeschickt. */
 export interface UiState {
@@ -14,7 +16,8 @@ export interface UiState {
 
 export type ProposalAction =
   | { kind: 'complete_task'; path: string; line: number; expected: string; label: string }
-  | { kind: 'create_task'; path: string; text: string; area?: string | undefined; dueText?: string | undefined };
+  | { kind: 'create_task'; path: string; text: string; area?: string | undefined; dueText?: string | undefined }
+  | { kind: 'watchlist_add'; symbol: string; name: string };
 
 export interface Proposal {
   id: string;
@@ -38,6 +41,7 @@ export type ChatEvent =
   | { type: 'tool'; id: string; name: string; label: string; status: 'running' | 'done' | 'error'; summary?: string }
   | { type: 'proposal'; proposal: Proposal }
   | { type: 'ui'; action: UiAction }
+  | { type: 'visual'; visual: Visual }
   | { type: 'done'; stopReason: string | null; usage?: { input: number; output: number; cacheRead: number } }
   | { type: 'error'; message: string };
 
@@ -52,6 +56,8 @@ export interface ToolContext {
   inboxDir: string | null;
   /** GitHub-Status eines Repos (nur lesend), optional */
   repoStatus?: ((repo: string) => Promise<unknown>) | undefined;
+  /** Marktdaten (Yahoo oder Testdaten), optional */
+  markets?: Markets | undefined;
   /** Vorschläge ablegen, die der Nutzer bestätigen muss */
   propose: (title: string, detail: string, action: ProposalAction) => Proposal;
   emit: (event: ChatEvent) => void;
