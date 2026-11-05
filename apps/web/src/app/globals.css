@@ -1,135 +1,442 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
-/* Design-Tokens für Phase 0. Phase 1 ersetzt sie durch das eigentliche Design System.
-   Dark-first: dunkel ist Standard, hell folgt der Systemeinstellung. */
+/* ───────────────────────────────────────────────────────────────────────────
+   Cortex Design-Tokens · Look nach der Design-Vorlage „Dashboard V18“
+   Hell: weiße Karten auf warmem Lila-Grau, dunkle Pill-Sidebar, Lavendel und Rosa.
+   Dunkel: sinngemäß übertragen. next-themes setzt .light oder .dark am <html>.
+   Werte und Regeln: docs/DESIGN.md · Übersicht in der App: /design
+   ─────────────────────────────────────────────────────────────────────────── */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --radius: 0.625rem;
+  /* Flächen */
+  --bg: #ece7ed; /* warmes Lila-Grau hinter allem */
+  --surface: #fffcff; /* Karten */
+  --surface-2: #f6f2f7; /* Innenflächen: Eingaben, Kacheln, Skeletons */
+  --elevated: #fffcff; /* Dialoge, Palette */
+  --overlay: rgb(23 19 26 / 0.28);
 
-  --background: oklch(0.155 0.004 270);
-  --foreground: oklch(0.94 0.003 270);
-  --card: oklch(0.185 0.005 270);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.2 0.006 270);
-  --popover-foreground: var(--foreground);
-  --muted: oklch(0.225 0.006 270);
-  --muted-foreground: oklch(0.66 0.01 270);
-  --subtle-foreground: oklch(0.52 0.01 270);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.1);
-  --ring: oklch(0.68 0.16 278);
-  --primary: oklch(0.68 0.16 278);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.24 0.006 270);
-  --secondary-foreground: var(--foreground);
-  --accent: oklch(0.26 0.03 278);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.65 0.2 25);
-  --warning: oklch(0.8 0.14 75);
-  --success: oklch(0.74 0.15 155);
+  /* Ink: Sidebar, dunkle Akzentkarte, Primär-Knöpfe, aktive Pills */
+  --ink: #17131a;
+  --ink-fg: #ffffff;
+  --notch: #17131a;
 
-  color-scheme: dark;
+  /* Text (Kontrast ab 4,5:1 auf Karte und Hintergrund; Vorlage #8C8592 war zu hell) */
+  --fg: #1b1720;
+  --fg-2: #4e4754;
+  --fg-3: #6b6471;
+
+  /* Linien und Spuren */
+  --line: #eae4ec;
+  --line-strong: #ddd5e0;
+
+  /* Akzente aus der Vorlage */
+  --lavender: #c4b8e8;
+  --lavender-soft: #cdc6ec;
+  --lavender-ink: #6e5fb8;
+  --pink: #f4c9ea;
+  --pink-soft: #faddf5;
+  --mint: #d4e5d6;
+  --sky: #dce4fd;
+
+  /* Rollen */
+  --primary: var(--ink);
+  --primary-fg: var(--ink-fg);
+  --accent: var(--lavender);
+  --accent-fg: #5d4fa8; /* Akzent als Textfarbe: etwas dunkler als Lavendel-Ink, damit Text auch auf Lavendel-Gründen 4,5:1 hat */
+  --accent-soft: #eeeaf8; /* zarter Lavendel-Grund für Chips */
+
+  /* Zustände: Punkt-Farbe und lesbare Text-Farbe */
+  --success: #3fb37f;
+  --success-fg: #24613f;
+  --warning: #e0a63a;
+  --warning-fg: #7f5200;
+  --danger: #e0626a;
+  --danger-fg: #a1303a;
+  --info-fg: #3b55b0;
+
+  /* Kachelfarben */
+  --tile-lavender: #e4defa;
+  --tile-pink: var(--pink-soft);
+  --tile-mint: var(--mint);
+  --tile-sky: var(--sky);
+
+  /* Banner */
+  --banner: linear-gradient(90deg, #c4b9e6 0%, #d3c2ec 55%, #f3c6e9 100%);
+  --banner-fg: #1b1720;
+
+  /* Typ-Farben der Notizen (Punkte, ab 3:1 auf Karte) */
+  --type-project: #6e5fb8;
+  --type-goal: #d2589f;
+  --type-course: #4f6fd6;
+  --type-daily: #2f9e6a;
+  --type-agent: #9a5fc4;
+  --type-job: #d1822e;
+  --type-note: #8c8592;
+  --type-none: #b3abb8;
+
+  --card-shadow: 0 1px 2px rgb(40 20 60 / 0.04);
+
+  /* Zeitwerte (Abschnitt 4.4 der Vorlage) als einfache Variablen für calc() */
+  --dur-exit: 80ms;
+  --dur-enter: 550ms;
+  --dur-tooltip: 140ms;
+  --dur-indicator: 420ms;
+  --dur-bar: 700ms;
+  --stagger: 60ms;
+  --stagger-word: 70ms;
+  --stagger-bar: 50ms;
+  --card-content-delay: 120ms;
+  /* Seitentakt: beim ersten Laden (Intro) später, bei Navigation früher. Setzt die App-Shell. */
+  --base: 110ms;
+  --title-delay: 100ms;
+
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not(.dark) {
-    --background: oklch(0.99 0.002 270);
-    --foreground: oklch(0.2 0.01 270);
-    --card: oklch(1 0 0);
-    --popover: oklch(1 0 0);
-    --muted: oklch(0.96 0.004 270);
-    --muted-foreground: oklch(0.48 0.012 270);
-    --subtle-foreground: oklch(0.6 0.01 270);
-    --border: oklch(0 0 0 / 0.08);
-    --input: oklch(0 0 0 / 0.12);
-    --ring: oklch(0.55 0.18 278);
-    --primary: oklch(0.55 0.18 278);
-    --secondary: oklch(0.95 0.004 270);
-    --accent: oklch(0.95 0.025 278);
-    --warning: oklch(0.62 0.15 70);
-    --success: oklch(0.55 0.14 155);
-    color-scheme: light;
-  }
+.dark {
+  --bg: #121015;
+  --surface: #1b1820;
+  --surface-2: #24202a;
+  --elevated: #201c25;
+  --overlay: rgb(0 0 0 / 0.55);
+  --ink: #09080b;
+  --ink-fg: #ffffff;
+  --notch: #cdc6ec;
+  --fg: #f3eff5;
+  --fg-2: #cbc4d0;
+  --fg-3: #a59dab;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.12);
+  --lavender: #b9ace6;
+  --lavender-ink: #c9bef0;
+  --primary: #cdc6ec;
+  --primary-fg: #17131a;
+  --accent-fg: #c9bef0;
+  --accent-soft: rgb(196 184 232 / 0.14);
+  --success-fg: #7fd3a8;
+  --warning-fg: #f0c574;
+  --danger-fg: #f39aa0;
+  --info-fg: #a9bcf7;
+  --tile-lavender: #2c2639;
+  --tile-pink: #352433;
+  --tile-mint: #1f2e26;
+  --tile-sky: #222a3d;
+  --banner: linear-gradient(90deg, #2f2849 0%, #3a2d4e 55%, #4a2b47 100%);
+  --banner-fg: #f3eff5;
+  --type-project: #a99be6;
+  --type-goal: #ea8cc4;
+  --type-course: #8aa2f0;
+  --type-daily: #6cc79a;
+  --type-agent: #c39be3;
+  --type-job: #ebab66;
+  --type-note: #a59dab;
+  --type-none: #6f6775;
+  --card-shadow: none;
+  color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-subtle-foreground: var(--subtle-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-warning: var(--warning);
-  --color-success: var(--success);
+  /* Schriftgrößen: 11 Badge · 12 Meta · 13 Liste · 14 Text · 18 Kartentitel · 40 Seitentitel · 46 Kennzahl */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+  --text-title: 2.5rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.025em;
+  --text-metric: 2.875rem;
+  --text-metric--line-height: 1;
+  --text-metric--letter-spacing: -0.03em;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+  --color-overlay: var(--overlay);
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+  --color-notch: var(--notch);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-lavender-ink: var(--lavender-ink);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-mint: var(--mint);
+  --color-sky: var(--sky);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary-fg: var(--primary-fg);
+  --color-success: var(--success);
+  --color-success-fg: var(--success-fg);
+  --color-warning: var(--warning);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-info-fg: var(--info-fg);
+  --color-tile-lavender: var(--tile-lavender);
+  --color-tile-pink: var(--tile-pink);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-sky: var(--tile-sky);
+  --color-banner-fg: var(--banner-fg);
+
+  /* Namen, die shadcn/ui-Komponenten erwarten */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--elevated);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--fg-2);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--danger-fg);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--lavender-ink);
+
+  /* Radien: Karten 24, Kacheln 18, Bedienelemente rund */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-tile: 1.125rem;
+  --radius-card: 1.5rem;
+
+  --shadow-card: var(--card-shadow);
+
+  /* Kurven (JS-Gegenstücke in src/design/motion.ts) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-line outline-lavender-ink/60;
   }
   html,
   body {
-    @apply bg-background text-foreground;
-    font-feature-settings: 'cv11', 'ss01';
+    @apply bg-bg text-fg;
+    font-feature-settings: 'ss01', 'cv11';
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 35%, transparent);
+    background: color-mix(in oklch, var(--lavender) 55%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--lavender-ink);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
 }
 
-/* Kurzes Aufleuchten, wenn eine Notiz live aktualisiert wurde. */
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .bg-banner {
+    background: var(--banner);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Choreografie (Abschnitt 4 der Vorlage)
+   Nur transform, opacity und filter. Fill-Mode „backwards“: vor dem Start unsichtbar,
+   nach dem Ende hängt kein filter am Element (sonst neuer Stacking-Kontext).
+   --i: Reihenfolge der Karte (Lesefolge), --j: Reihenfolge innerhalb der Karte,
+   --w: Wort im Titel, --k: Balken.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(10px);
+  }
+}
+@keyframes reveal-surface {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(6px);
+  }
+}
+@keyframes reveal-word {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(6px);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Einzelelement: Untertitel, Kopf-Aktionen, Banner-Inhalt */
+.reveal {
+  animation: reveal var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--base) + var(--i, 0) * var(--stagger));
+}
+/* Karte, Stufe 1: leere Fläche (ab der 7. Karte ohne weiteren Versatz) */
+.reveal-surface {
+  --card-delay: calc(var(--base) + min(var(--i, 0), 6) * var(--stagger));
+  animation: reveal-surface var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: var(--card-delay);
+}
+/* Karte, Stufe 2: Inhalt 120 ms nach der Fläche. Beim ersten Laden (Intro) kommt der Inhalt mit seiner Fläche,
+   damit das Intro den größten sichtbaren Inhalt nicht zusätzlich verzögert (IDEEN.md, M11: Lighthouse LCP). */
+[data-intro] {
+  --card-content-delay: 0ms;
+}
+.reveal-in-card {
+  animation: reveal var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + var(--j, 0) * 50ms);
+}
+/* Überschriften wortweise */
+.reveal-word {
+  display: inline-block;
+  animation: reveal-word var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--title-delay) + var(--w, 0) * var(--stagger-word));
+}
+/* Daten: Balken von unten, Fortschritt von links, Ring zeichnet sich */
+.grow-y {
+  transform-origin: bottom;
+  animation: grow-y var(--dur-bar) var(--ease-expo) backwards;
+  animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + 80ms + var(--k, 0) * var(--stagger-bar));
+}
+.grow-x {
+  transform-origin: left;
+  animation: grow-x var(--dur-bar) var(--ease-expo) backwards;
+  animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + 80ms);
+}
+.draw-ring {
+  animation: draw-ring 1100ms var(--ease-expo) backwards;
+  animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + 80ms);
+}
+
+/* Intro beim ersten Laden (Abschnitt 4.3): Hintergrund, Sidebar wächst von oben, Icons von oben nach unten */
+@keyframes bg-in {
+  from {
+    background-color: #ffffff;
+  }
+}
+@keyframes sidebar-grow {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.intro-bg {
+  animation: bg-in 100ms ease-out backwards;
+}
+.dark .intro-bg {
+  animation: none;
+}
+.intro-sidebar {
+  transform-origin: top;
+  animation: sidebar-grow 650ms var(--ease-expo) 100ms backwards;
+}
+.intro-icon {
+  animation: fade-in 300ms var(--ease-out) backwards;
+  animation-delay: calc(400ms + var(--n, 0) * 40ms);
+}
+.intro-pop {
+  animation: pop-in 320ms var(--ease-expo) 1200ms backwards;
+}
+
+/* Gleitende Indikatoren (Sidebar, Handy-Leiste, Pill-Tabs): eigene translate-Eigenschaft, damit das
+   Intro-Aufploppen (scale) und die Position sich nicht gegenseitig überschreiben */
+.indicator-move {
+  transition: translate var(--dur-indicator) var(--ease-expo);
+}
+.pill-move {
+  transition:
+    translate 260ms var(--ease-out),
+    width 260ms var(--ease-out);
+}
+
+/* Abgang: alter Inhalt ist in 80 ms weg (nur Deckkraft) */
+.page-leaving {
+  opacity: 0;
+  transition: opacity var(--dur-exit) linear;
+}
+
+/* Kurzes Aufleuchten, wenn eine Notiz live aktualisiert wurde */
 @keyframes cortex-flash {
   from {
-    background-color: color-mix(in oklch, var(--primary) 22%, transparent);
-  }
-  to {
-    background-color: transparent;
+    background-color: var(--accent-soft);
   }
 }
 .cortex-flash {
-  animation: cortex-flash 1.6s ease-out;
+  animation: cortex-flash 1.6s var(--ease-out);
 }
 
-@keyframes cortex-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-.cortex-pulse {
-  animation: cortex-pulse 2.4s ease-in-out infinite;
-}
-
+/* Bewegung reduzieren: kein Blur, kein Versatz, nur 150 ms Deckkraft, Daten sofort am Ziel */
 @media (prefers-reduced-motion: reduce) {
-  .cortex-flash,
-  .cortex-pulse {
+  .reveal,
+  .reveal-surface,
+  .reveal-in-card,
+  .reveal-word {
+    animation: fade-in 150ms ease-out backwards;
+    animation-delay: 0ms;
+  }
+  .grow-y,
+  .grow-x,
+  .draw-ring,
+  .intro-bg,
+  .intro-sidebar,
+  .intro-icon,
+  .intro-pop,
+  .cortex-flash {
     animation: none;
+  }
+  .page-leaving,
+  .indicator-move,
+  .pill-move {
+    transition: none;
   }
 }

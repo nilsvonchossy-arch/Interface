@@ -1,6 +1,7 @@
 # Abhängigkeiten und Builds
 node_modules/
 .next/
+.next-*/
 out/
 dist/
 coverage/
@@ -15,6 +16,9 @@ next-env.d.ts
 # Neu aufbaubarer Index und Laufzeitdaten
 .cortex/
 
+# Git-Historie der Schreibvorgänge im Vault (nicht löschen: daraus lässt sich jede Änderung zurückholen)
+.cortex-history/
+
 # Tests
 test-results/
 playwright-report/
@@ -23,3 +27,6 @@ apps/web/e2e/__screens__/
 # System
 .DS_Store
 *.log
+
+# Lighthouse-Berichte
+apps/web/lighthouse/

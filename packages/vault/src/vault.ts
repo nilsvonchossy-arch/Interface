@@ -1,14 +1,26 @@
-// Vault-Service (lesend): kompletter Scan beim Start, danach inkrementell per chokidar.
-// Schreibt nie in den Vault. Schreiben kommt in Phase 2 über writeNote().
+// Vault-Service: kompletter Scan beim Start, danach inkrementell per chokidar.
+// Geschrieben wird nur über writeNote() (write.ts), mit Git-Historie außerhalb des Vaults.
 
 import { watch, type FSWatcher } from 'chokidar';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { parseGoals, type GoalsFile } from './goals';
+import { createHistory, type History } from './history';
 import { CORTEXIGNORE, createIgnoreMatcher, type IgnoreMatcher } from './ignore';
 import { VaultIndex, type FileMeta } from './indexer';
 import { PARSER_VERSION, parseNote } from './parse';
 import { noteIssues } from './schema';
-import type { NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
+import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
+import { buildCourses, buildGoalNotes, buildProjects, type CourseView, type GoalNoteView, type ProjectView } from './views';
+import {
+  createWriter,
+  updateFrontmatter,
+  updateTask,
+  type FrontmatterUpdate,
+  type TaskUpdate,
+  type WriteRequest,
+  type WriteResult,
+} from './write';
 
 export interface VaultOptions {
   /** Pfad zum Obsidian-Vault. */
@@ -21,6 +33,12 @@ export interface VaultOptions {
   polling?: boolean;
   /** Wartezeit, bis eine geänderte Datei gelesen wird (Obsidian speichert oft mehrfach). */
   debounceMs?: number;
+  /** Git-Verzeichnis für die Historie der Schreibvorgänge. Muss außerhalb des Vaults liegen. */
+  historyDir?: string;
+  /** Ziele-Datei relativ zum Vault (Standard: me/ziele.md). */
+  goalsPath?: string;
+  /** Zeitzone für „heute“ beim Abhaken (Standard: Europe/Vienna). */
+  timeZone?: string;
 }
 
 export interface Vault {
@@ -32,6 +50,18 @@ export interface Vault {
   search(query: string, limit?: number): SearchHit[];
   tasks(options?: { status?: 'open' | 'done' | 'all'; limit?: number }): TaskRow[];
   stats(): VaultStats;
+  graph(): GraphData;
+  projects(): ProjectView[];
+  courses(): CourseView[];
+  goals(): { file: GoalsFile | null; notes: GoalNoteView[] };
+  /** Schreibt eine Notiz (Zod-Prüfung, Konfliktschutz, atomar, Git-Commit). */
+  writeNote(req: WriteRequest): Promise<WriteResult>;
+  /** Hakt eine Aufgabe ab oder öffnet sie wieder. */
+  updateTask(update: TaskUpdate): ReturnType<typeof updateTask>;
+  /** Setzt einzelne Frontmatter-Felder, ohne den Rest der Notiz umzuformatieren. */
+  updateFrontmatter(update: FrontmatterUpdate): Promise<WriteResult>;
+  /** Letzte Commits der Cortex-Historie. */
+  history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
   rescan(): Promise<VaultStats>;
   close(): Promise<void>;
@@ -43,13 +73,18 @@ export function createVault(options: VaultOptions): Vault {
   const vaultPath = resolve(options.vaultPath);
   const debounceMs = options.debounceMs ?? 60;
 
-  if (options.dbPath !== ':memory:') {
-    const db = resolve(options.dbPath);
-    const rel = relative(vaultPath, db);
-    if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) {
-      throw new Error(`Der Index darf nicht im Vault liegen: ${db}`);
-    }
+  const insideVault = (p: string) => {
+    const rel = relative(vaultPath, resolve(p));
+    return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  };
+  if (options.dbPath !== ':memory:' && insideVault(options.dbPath)) {
+    throw new Error(`Der Index darf nicht im Vault liegen: ${resolve(options.dbPath)}`);
   }
+  if (options.historyDir && insideVault(options.historyDir)) {
+    throw new Error(`Die Git-Historie darf nicht im Vault liegen: ${resolve(options.historyDir)}`);
+  }
+  const goalsPath = options.goalsPath ?? 'me/ziele.md';
+  const timeZone = options.timeZone ?? 'Europe/Vienna';
 
   const index = new VaultIndex(options.dbPath);
   const listeners = new Set<(event: VaultEvent) => void>();
@@ -245,6 +280,19 @@ export function createVault(options: VaultOptions): Vault {
     return s;
   });
 
+  const history = options.historyDir ? createHistory({ gitDir: resolve(options.historyDir), workTree: vaultPath }) : null;
+  const writer = history ? createWriter({ vaultPath, history, ignored: () => ignored }) : null;
+  const needWriter = () => {
+    if (!writer || !history) throw new Error('Schreiben ist nicht eingerichtet (historyDir fehlt)');
+    return { writer, history };
+  };
+  // Nach dem Schreiben sofort neu einlesen, statt auf den Watcher zu warten. Der Watcher findet dann nichts Neues.
+  const afterWrite = async <T extends { path: string }>(result: T): Promise<T> => {
+    await enqueue(() => refreshFile(result.path));
+    return result;
+  };
+  const allTasks = () => index.tasks({ status: 'all', limit: 100_000 });
+
   return {
     vaultPath,
     ready,
@@ -253,6 +301,20 @@ export function createVault(options: VaultOptions): Vault {
     search: (query, limit) => index.search(query, limit),
     tasks: (opts) => index.tasks(opts),
     stats,
+    graph: () => index.graph(),
+    projects: () => buildProjects(index.typed(['project']), allTasks()),
+    courses: () => buildCourses(index.typed(['course']), allTasks()),
+    goals() {
+      const detail = index.detail(goalsPath);
+      return {
+        file: detail ? parseGoals(goalsPath, detail.body) : null,
+        notes: buildGoalNotes(index.typed(['goal'])),
+      };
+    },
+    writeNote: async (req) => afterWrite(await needWriter().writer.writeNote(req)),
+    updateTask: async (update) => afterWrite(await updateTask(needWriter().writer, update, timeZone)),
+    updateFrontmatter: async (update) => afterWrite(await updateFrontmatter(needWriter().writer, update)),
+    history: (limit) => needWriter().history.log(limit),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

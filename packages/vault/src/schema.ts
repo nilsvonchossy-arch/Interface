@@ -3,7 +3,9 @@
 // Phase 2 nutzt dieselben Schemas für writeNote().
 
 import { z } from 'zod';
+import { projectStatus } from './typemap';
 import type { ParsedNote } from './types';
+import { courseDates } from './views';
 
 const text = z.string().trim().min(1);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Datum im Format JJJJ-MM-TT');
@@ -12,6 +14,8 @@ const listOrText = z.union([z.array(z.unknown()).min(1), text]);
 interface Field {
   schema: z.ZodType;
   hint?: string;
+  /** Darf fehlen; wenn vorhanden, wird er trotzdem geprüft. */
+  optional?: boolean;
 }
 
 const enumField = (values: readonly [string, ...string[]]): Field => ({
@@ -20,12 +24,16 @@ const enumField = (values: readonly [string, ...string[]]): Field => ({
 });
 
 export const NOTE_TYPES = {
+  // M2 (IDEEN.md): Pflicht nur Titel und Status. Nächster Schritt und Frist kommen aus den Aufgaben.
   project: {
     title: { schema: text },
-    status: enumField(['idea', 'active', 'paused', 'done']),
-    repo: { schema: z.string().regex(/^[\w.-]+\/[\w.-]+$/), hint: 'Format owner/name' },
-    next_action: { schema: text },
-    due: { schema: isoDate, hint: 'JJJJ-MM-TT' },
+    status: {
+      schema: z.unknown().refine((v) => projectStatus(v) !== null),
+      hint: 'erlaubt: idea, active, paused, done (oder geplant, aktiv, pausiert, abgeschlossen)',
+    },
+    repo: { schema: z.string().regex(/^[\w.-]+\/[\w.-]+$/), hint: 'Format owner/name', optional: true },
+    next_action: { schema: text, optional: true },
+    due: { schema: isoDate, hint: 'JJJJ-MM-TT', optional: true },
   },
   goal: {
     title: { schema: text },
@@ -84,19 +92,33 @@ export function noteIssues(note: ParsedNote): string[] {
   if (!isKnownType(note.type)) return issues;
 
   const fields: Record<string, Field> = NOTE_TYPES[note.type];
-  const values: Record<string, unknown> = { ...note.frontmatter, title: note.frontmatter.title ?? note.title };
+  const fm = note.frontmatter;
+  // Deutsche Feldnamen gelten wie die englischen. Titel und Datum dürfen aus dem Dateinamen kommen (D1).
+  const fileDate = /(\d{4}-\d{2}-\d{2})[^/]*\.md$/i.exec(note.path)?.[1];
+  const values: Record<string, unknown> = {
+    ...fm,
+    title: fm.title ?? fm.titel ?? note.title,
+    date: fm.date ?? fm.datum ?? fileDate,
+  };
+  // Kurstermine wie klausurdatum oder assignment_abgabe zählen als deadlines.
+  if (note.type === 'course' && isMissing(values.deadlines)) {
+    const dates = courseDates(fm);
+    if (dates.length) values.deadlines = dates.map((d) => d.date);
+  }
 
   for (const [key, field] of Object.entries(fields)) {
     const value = values[key];
     if (isMissing(value)) {
-      issues.push(`${key} fehlt`);
+      if (!field.optional) issues.push(`${key} fehlt`);
     } else if (!field.schema.safeParse(value).success) {
       const shown = typeof value === 'string' ? `„${value}“` : JSON.stringify(value);
       issues.push(`${key} ungültig: ${shown}${field.hint ? ` (${field.hint})` : ''}`);
     }
   }
 
-  if (note.type === 'note') {
+  // Nur ausdrücklich `type: note`. Eigene Typen des Vaults (quelle, thema, …) werden nicht auf Tags und Links geprüft:
+  // Die Vault-Regeln verlangen keine Mindestzahl an Links.
+  if (note.type === 'note' && note.kind === null) {
     if (note.tags.length === 0) issues.push('keine Tags');
     if (note.links.length === 0) issues.push('keine Links (verwaiste Notiz)');
   }

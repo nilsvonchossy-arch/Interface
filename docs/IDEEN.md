@@ -59,7 +59,7 @@ mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE).
 (a) Next behalten und einen kleinen Hono-Server (`apps/server`) für Stimme und Agenten daneben stellen, oder
 (b) ganz auf Vite-SPA plus Hono wechseln. Empfehlung: (a).
 
-**A5 🟡 Styleguide-Route statt Storybook.** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
+**A5 ✅ Styleguide-Route statt Storybook (umgesetzt in Phase 1, `/design`).** Eine Seite `/design` in der App zeigt Tokens und Komponenten.
 Gleiche Tokens, kein zweites Build-System, und Playwright fotografiert sie mit den anderen Screens.
 
 **A6 ✅ Zeitpunkt Phase 8 wie im Plan · Richtung Option A: Windows-PC plus Tailscale (Stand 4.11.: Vault liegt
@@ -89,22 +89,51 @@ der Demo-Vault bleibt beschreibbar).
 
 - **D1 ✅ (Veto möglich)** `title` gilt als vorhanden, wenn es einen Dateinamen oder eine erste Überschrift
   gibt. Sonst stünde fast jede echte Obsidian-Notiz unter „Aufräumen“.
-- **D2 🟡** `repo` bei `project` optional machen: Nicht jedes Projekt hat ein Repo (Uni, Sport). Derzeit Pflicht wie im Plan.
-- **D3 🟡** `grade` bei `course` erst nach Semesterende verlangen. Derzeit Pflicht wie im Plan.
+- **D2 ✅** `repo` bei `project` optional (in M2 aufgegangen, 5.11.). Wenn vorhanden, wird das Format geprüft.
+- **D3 🟡** `grade` bei `course` erst nach Semesterende verlangen. Derzeit Pflicht wie im Plan: Deine zwei Kurse
+  stehen deshalb unter „Aufräumen“ („grade fehlt“).
 - **D4 🟡** `projects` bei Zielen mit `horizon: life` optional machen.
 - **D5 ✅** Auslegung von „note: tags, links“: mindestens ein Tag und ein Link irgendwo in der Notiz, nicht zwingend im Frontmatter.
 - **D6 ✅** Agentenberichte ohne Titel heißen „Jobfinder · 2026-11-04“ statt nur nach dem Datum.
 - **D7 ✅** Index merkt sich Schema- und Parser-Version und baut sich bei Änderungen selbst neu auf.
 - **D8 💡** Gleiche Dateinamen in verschiedenen Ordnern: Links gehen derzeit auf den passenden Pfad, sonst
   auf den kürzesten. In Phase 2 an deine Obsidian-Einstellung für neue Links anpassen.
-- **D10 🟡 Dropbox synchronisiert, Git ist nur die Historie.** Ein `.git`-Ordner, den Dropbox mitsynchronisiert,
-  kann kaputtgehen. Für `writeNote()` (Phase 2) liegt das Git-Verzeichnis deshalb außerhalb von Dropbox auf dem PC
-  (`git init --separate-git-dir=…`). Im Vault steht dann nur eine kleine `.git`-Datei, die Obsidian ignoriert.
+- **D10 ✅ Dropbox synchronisiert, Git ist nur die Historie** (Freigabe 5.11., umgesetzt besser als vorgeschlagen).
+  Das Git-Verzeichnis liegt in `.cortex-history/` im Cortex-Repo (gitignored), Git läuft mit `--git-dir` und
+  `--work-tree`. Im Vault entsteht **keine** Datei, auch keine `.git`-Datei. Versioniert werden nur Dateien, die
+  Cortex schreibt: vorher ein Commit „Stand vor Änderung“ (fängt Änderungen vom iPad ein), danach „cortex: <Aktion>“.
   Den Vault-Ordner in Dropbox „offline verfügbar“ machen, sonst sieht Cortex Dateien nur als Platzhalter.
 - **D9 💡** Ähnlichkeitssuche (sqlite-vec) braucht Embeddings. Anthropic bietet keine eigenen an, also ein
   lokales Modell oder ein Anbieter wie Voyage. Erst angehen, wenn die Volltextsuche nicht reicht.
 
-## 4. Ideen (Inspiration, nichts davon ist geplant)
+## 4. Aus Phase 1
+
+- **P1 ✅ Akzentfarbe: Lavendel** aus der Design-Vorlage (4.11.). Die Auswahl Indigo/Koralle/Mint ist entfernt.
+- **P2 ✅** Zeitzone für Begrüßung und Termine: `CORTEX_TIMEZONE`, Standard `Europe/Vienna`.
+- **P3 ✅** Der Heute-Screen ist mit „Beispieldaten“ markiert. Die Typen in `src/mocks/heute.ts` bleiben,
+  wenn ab Phase 2/3/6 echte Daten kommen.
+- **P4 💡 Persönliche Anrede** wie im Lagebild („Guten Morgen, …“), einstellbar statt im Code.
+- **P5 💡 Kurzbefehle zum Lernen:** `?` zeigt alle Tastenkürzel als Übersicht.
+
+### Design-Vorlage „Dashboard V18“ (4.11.), übertragen am 4./5.11.
+
+Details in [DESIGN.md](DESIGN.md). Was sinngemäß übertragen wurde, weil die App Vorrang hat:
+
+- **V1 ✅** Hell ist jetzt Standard (Plan sagte dark-first). Dunkel bleibt wählbar und ist sinngemäß übertragen.
+- **V2 ✅** Sidebar ist immer die schmale Pill. Das Einklappen (`[`) entfällt. Unten statt Einstellungen/Logout:
+  Suche, KI, Hell/Dunkel, Styleguide (Cortex hat keine Anmeldung). Live-Status als Punkt am Logo.
+- **V3 ✅** Meta-Text dunkler als in der Vorlage (Kontrast 4,5:1), ebenso Akzent-Text und Text auf dem Lavendel-Knopf.
+- **V4 ✅** KI-Dock bleibt rechts als schwebende weiße Karte (in der Vorlage sitzen dort Kalender und Updates).
+  Kalender-Wochenleiste und dunkle Akzentkarte stehen deshalb im Heute-Screen.
+- **V5 ✅** Indikatoren gleiten per CSS (`translate`, 420 ms Expo-Kurve), nicht per Feder in einer
+  Animationsbibliothek. Die Vorlage nennt das als gleichwertigen Ersatz, Lighthouse bleibt so über 90.
+- **V6 ✅** Befehlspalette öffnet ohne Animation (Emil Kowalski: Tastatur-Aktionen nie animieren). Keine Glas-Flächen mehr.
+- **V7 ✅** Seiten werden über die Sidebar vorab geladen (`prefetch`, höchstens 60 s alt), damit der Seitenwechsel
+  sofort beginnt. Das Brain lädt nach einem Wechsel zusätzlich frisch.
+- **V8 💡** Echtes 3D-Objekt oder Illustration statt der Verlaufs-Blüte im Banner.
+- **V9 💡** Donut für den Vault im Brain (Notizen nach Typ) und Balken für „erledigt pro Wochentag“, sobald echte Daten da sind.
+
+## 5. Ideen (Inspiration, nichts davon ist geplant)
 
 - **I1 💡 Zeitmaschine.** Der Vault ist ein Git-Repo, also kennt Cortex jeden früheren Stand: Schieberegler
   „Wie sah mein Zielbaum vor drei Monaten aus?“, Fortschrittskurven aus der Historie, ohne zusätzlichen Speicher.
@@ -127,7 +156,7 @@ der Demo-Vault bleibt beschreibbar).
 - **I11 💡 „Was habe ich vergessen?“** Überfällige Aufgaben, Projekte ohne `next_action`, Ziele ohne
   Fortschritt seit 30 Tagen. Der Index findet das ohne KI-Kosten, die KI formuliert nur.
 
-## 5. Offene Fragen aus dem Plan – meine Empfehlung
+## 6. Offene Fragen aus dem Plan – meine Empfehlung
 
 1. **Wo läuft Cortex?** Antwort (4.11.): Vault liegt in Dropbox und wird in Obsidian auf dem iPad genutzt,
    zieht auf einen Windows-PC. Cortex soll auf iPad, Handy und Computer laufen. Der PC läuft meistens.
@@ -145,10 +174,105 @@ der Demo-Vault bleibt beschreibbar).
    auf eine Kopie.
 7. **Umsetzung:** Ja, Phase für Phase. Für den KI-Kern siehe A2.
 
-## 6. Was Phase 0 anders macht als der Plan
+## 7. Was Phase 0 und 1 anders machen als der Plan
 
 - Ein **erfundener Demo-Vault** (`demo-vault/`) liegt im Repo. Ohne `VAULT_PATH` zeigt Cortex ihn. So lässt
   sich alles testen, ohne dass echte Inhalte ins Repo kommen.
 - Next.js 16 legt `apps/web/AGENTS.md` an: Hinweise für KI-Agenten zu geänderten Next-APIs. Bleibt im Repo.
 - TypeScript 6 statt 7, weil typescript-eslint TypeScript 7 noch nicht unterstützt. ESLint 9 wegen eslint-config-next.
 - `/api/tasks` gibt es schon jetzt (alle Aufgaben, nach Fälligkeit). Das ist billig und bereitet Todos und KI-Tools vor.
+- Phase 1: Styleguide `/design` statt Storybook (A5). Bewegung per CSS statt Framer Motion (V5). Die
+  Befehlspalette sucht schon live im Vault. Platzhalter-Seiten zeigen für jeden Screen, was in welcher Phase kommt.
+- Nebenbei behoben: Bei zwei Notizen gleichen Namens hing das Linkziel von der Einlese-Reihenfolge ab.
+
+## 8. Phase 2: Der echte Vault (Scan vom 5.11.2026, nur gelesen)
+
+Vault: `Dropbox/Apps/remotely-save/Mein Gehirn 4` (laut Vault-Regeln die verbindliche Fassung; das iPad gleicht
+per Remotely Save ab, beim Start und alle 5 Minuten, versteckte Ordner werden nicht synchronisiert).
+Gate Phase 0 damit: 497 Notizen, 489 ohne Typ, 0 Aufräumen; eine neue Notiz vom iPad kam live per SSE an.
+
+Befund: Der Vault hat ein eigenes Typ-System im Feld `typ:` (326 Notizen), dazu `status`, `bereich` (Liste),
+`erstellt`, `aktualisiert`, `id` (P…, A…, I…). Aufgaben stehen nicht als Checkboxen, sondern als Tabelle in
+`planung/aufgaben.md` (Spalten ID, Handlung, Bereich mit Projekt-ID, Status offen/in_arbeit/erledigt, Frist als
+Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vorlage).
+
+- **M1 ✅ Cortex liest `typ:`** (Entscheidung 5.11.) und übersetzt die Werte, im Vault ändert sich nichts.
+  `type:` hat Vorrang, falls beides da ist.
+
+  | `typ` im Vault | Cortex-Typ |
+  |---|---|
+  | projekt | project |
+  | tag | daily |
+  | kurs, kursuebersicht | course |
+  | bewerbung | job |
+  | alle übrigen (quelle, thema, idee, video, konzept, vergleich, entscheidung, …) | note |
+
+  Der ursprüngliche Wert bleibt sichtbar (in der Notizansicht „Notiz · Quelle“), damit nichts verloren geht.
+  Bei der Umsetzung angepasst (vom Nutzer bestätigt am 5.11.):
+  - Notizen **ganz ohne** `typ` bleiben „Ohne Typ“ (147 Stück), statt zu `note` zu werden. Das ist ehrlicher, und
+    „Ohne Typ“ zeigt, wo noch eingeordnet werden kann.
+  - Notizen mit eigenem Typ (`quelle`, `thema`, …) werden nicht auf Tags und Links geprüft. Sonst stünden rund
+    300 Notizen unter „Aufräumen“; die Vault-Regeln verlangen ausdrücklich keine Mindestzahl an Links. D5 gilt
+    weiter für Notizen mit ausdrücklich `type: note`.
+  - `bereich: [...]` zählt wie Tags (Leerzeichen werden zu `_`).
+  - Deutsche Feldnamen gelten wie die englischen: `titel` → `title`, `datum` → `date`. Das Datum darf wie der
+    Titel (D1) aus dem Dateinamen kommen (`planung/tage/2026-10-24.md`).
+  - Kurse: Datumsfelder wie `klausurdatum`, `quiz_1_ende`, `assignment_abgabe` erscheinen als Termine und erfüllen
+    das Pflichtfeld `deadlines`.
+- **M2 ✅ Projekte: Pflicht sind nur Titel und Status** (ersetzt D2). Nächster Schritt und Frist kommen aus
+  `planung/aufgaben.md` über die Projekt-ID in der Spalte Bereich. `repo` optional. Status-Übersetzung:
+  aktiv → active, geplant/vorgeschlagen/konzept/entwurf → idea, pausiert → paused, abgeschlossen/erledigt → done.
+- **M3 ✅ Ziele-Screen liest `me/ziele.md`** (Abschnitte Vision, 3 Jahre, Jahr, Semester, Quartal-Tabelle) statt
+  eigener Ziel-Notizen. Bis die Datei ausgefüllt ist, zeigt der Screen einen Hinweis.
+- **M4 ✅ `.cortexignore`** im Vault mit `templates/`, `system/befehle/`, `me/privat/` (Freigabe 5.11., angelegt).
+  `raw/` und `derived/` bleiben sichtbar. Remotely Save synchronisiert die versteckte Datei nicht zum iPad.
+- **M5 ✅ Todos aus der Aufgabentabelle** (Freigabe 5.11.). Jede Tabelle mit Spalten für Text und Status zählt
+  (ID, Bereich, Frist, „Wartet auf“ werden erkannt). „Abhaken“ setzt die Status-Zelle auf `erledigt`,
+  „Rückgängig“ stellt den vorherigen Text wieder her (z. B. `in_arbeit (KI-Entwurf)`). Checkbox-Aufgaben in anderen
+  Notizen bleiben sichtbar (Filter „In Notizen“). Frist: erstes Datum der Zelle, außer der erste Teil sagt „Keine
+  feste Frist“ oder das Datum steht hinter „vom“/„seit“ (Herkunft, keine Frist). Projekt-ID notfalls vom Titelanfang.
+- **M6 ✅ Schreiben verträgt sich mit Remotely Save.** `writeNote()` vergleicht den Hash der Datei mit dem Stand,
+  auf dem die Änderung beruht, und die Zeile mit der, die der Browser kennt. Weicht etwas ab (z. B. vom iPad
+  geändert), bricht es mit „Bitte neu laden“ ab. Geschrieben wird atomar über eine versteckte Temp-Datei, die
+  Obsidian und Remotely Save nicht sehen. Restrisiko: Ändert das iPad dieselbe Datei, bevor Remotely Save Cortex'
+  Änderung abgeholt hat, entscheidet die Konfliktregel von Remotely Save.
+- **M7 ✅ Global Business 1516 als Kurs** (Freigabe 5.11., umgesetzt). Cortex hat in der Kursnotiz `typ: kurs`,
+  `semester` und `lv_nummer` (beide aus dem Dateinamen) und `aktualisiert` gesetzt, über `writeNote()` mit Commit.
+  Neu dafür: `PATCH /api/notes/<pfad>` setzt einzelne Frontmatter-Felder, ohne den Rest umzuformatieren
+  (`frontmatter.ts`). Ein Typwechsel darf neue Pflichtfelder offen lassen; sie stehen dann unter „Aufräumen“.
+  Offen bei dem Kurs: `ects`, `grade` und Termine im Frontmatter.
+- **M8 🟡 Bewerbung als Job.** Die Bewerbungsnotiz unter `projekte/karriere/` (`typ: bewerbung`) steht unter
+  „Aufräumen“, weil `company`, `role`, `status`, `url` fehlen. Entweder die Felder ergänzen oder
+  `bewerbung` nicht als `job` übersetzen. Ebenso fehlt bei den Tagesnotizen `top3`.
+- **M9 💡 Aufgaben in Notizen abhaken.** Die Notizansicht im Brain zeigt Aufgaben, hakt aber noch nicht ab. Das
+  ginge mit demselben `writeNote()`.
+- **M10 💡 Schnelleingabe** (Plan: „Schnelleingabe in die Inbox“) ist noch nicht gebaut. Für deinen Vault
+  passender: neue Zeile in `planung/aufgaben.md` mit der nächsten freien ID, statt einer Inbox-Notiz.
+- Der GWI-Projektentwurf aus `Gehirn-Sicherungen` liegt schon vollständig im Vault (`outputs/studium/GWI-1530/`,
+  53 von 53 Dateien). Nichts zu kopieren.
+- Behoben: `next.config.ts` hat die `.env` im Repo-Wurzelordner nie geladen (Zwischenspeicher von
+  `loadEnvConfig`), Cortex zeigte deshalb immer den Demo-Vault.
+- Windows: `better-sqlite3` 13 bringt das Windows-Paket mit, node-gyp verlangt trotzdem Python. Umgehung:
+  `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver`.
+- Behoben: Das eigene SSE-Ereignis `error` heißt wie das eingebaute Fehler-Ereignis von `EventSource`. Bei
+  Verbindungsabbruch warf die App „"undefined" is not valid JSON“.
+- Behoben: Teilten sich Dev-Server und Playwright-Testserver (oder `next build`) den Ordner `apps/web/.next`, geriet
+  der Turbopack-Cache durcheinander („HMR hash mismatch“): Jede Seite lud im Sekundentakt neu. Der Testserver
+  nutzt jetzt `.next-e2e`. Tritt es doch auf: `apps/web/.next` löschen und `pnpm dev` neu starten.
+- **M11 ✅ (teilweise) Lighthouse mit dem echten Vault.** Produktions-Build, Handy-Simulation, 5.11.: mit dem Demo-Vault alle
+  sieben Seiten 90–94 (wie Phase 1). Mit dem echten Vault (465 Notizen, 81 Aufgaben) Heute 92, Brain 89, Design 90,
+  Todos 88, Projekte 91, Ziele 92, Uni 94; Bedienbarkeit, Best Practices und SEO überall 100. Brain zeigt deshalb
+  erst 60 Notizen (mehr beim Scrollen) und Todos lange Gruppen gekürzt. Was bleibt, ist der LCP von etwa 3,5 s: Das
+  größte Element ist Karteninhalt, der mit der Intro-Choreografie der Vorlage erst spät erscheint. Vorschlag: Beim
+  ersten Laden den Karteninhalt nicht zusätzlich verzögern (nur die Flächen), oder das Intro nur auf Heute zeigen.
+  Ändert den Look, deshalb deine Entscheidung.
+  Umgesetzt (Freigabe 5.11.): Beim ersten Laden kommt der Karteninhalt mit seiner Fläche (`--card-content-delay: 0`
+  unter `[data-intro]`), bei Seitenwechseln bleibt die Vorlage. Wirkung gemessen: etwa 0,1 s weniger
+  Render-Verzögerung, Punkte praktisch gleich (zweite Messung: Heute 91, Brain 87, Design 89, Todos 89, Projekte 93,
+  Ziele 94, Uni 94). Messwerte schwanken auf dem PC um ±3, und ein laufender `pnpm dev` drückt sie stark.
+- **M12 🟡 Gemeinsames JavaScript verkleinern.** Der eigentliche Bremser ist ein gemeinsames Paket mit rund 0,6 s
+  Skriptzeit in der Handy-Simulation, auch auf Seiten ohne Vault-Daten (Design 89). Vorschlag für später: Bundle
+  analysieren (`next build` mit Analyse), schwere Teile der App-Shell (KI-Dock-Vorschau, Befehlspalette-Index)
+  später laden. Eigene Aufgabe, nicht Teil von Phase 2.
+- Windows-Hinweis Lighthouse: Das Chromium von Playwright lässt sich auf diesem PC nicht als volles Chrome starten
+  (`spawn UNKNOWN`), Lighthouse läuft deshalb mit Microsoft Edge.
