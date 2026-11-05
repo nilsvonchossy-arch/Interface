@@ -3,8 +3,9 @@ import type { NextConfig } from 'next';
 import path from 'node:path';
 
 // Die .env liegt im Repo-Wurzelordner, nicht in apps/web.
+// forceReload: Next hat die Umgebung für apps/web schon geladen und gibt sonst nur den Zwischenspeicher zurück.
 const repoRoot = path.resolve(process.cwd(), '../..');
-loadEnvConfig(repoRoot);
+loadEnvConfig(repoRoot, undefined, undefined, true);
 
 const nextConfig: NextConfig = {
   // Das Vault-Paket wird als TypeScript-Quelle eingebunden.

@@ -182,3 +182,45 @@ Details in [DESIGN.md](DESIGN.md). Was sinngemäß übertragen wurde, weil die A
 - Phase 1: Styleguide `/design` statt Storybook (A5). Bewegung per CSS statt Framer Motion (V5). Die
   Befehlspalette sucht schon live im Vault. Platzhalter-Seiten zeigen für jeden Screen, was in welcher Phase kommt.
 - Nebenbei behoben: Bei zwei Notizen gleichen Namens hing das Linkziel von der Einlese-Reihenfolge ab.
+
+## 8. Phase 2: Der echte Vault (Scan vom 5.11.2026, nur gelesen)
+
+Vault: `Dropbox/Apps/remotely-save/Mein Gehirn 4` (laut Vault-Regeln die verbindliche Fassung; das iPad gleicht
+per Remotely Save ab, beim Start und alle 5 Minuten, versteckte Ordner werden nicht synchronisiert).
+Gate Phase 0 damit: 497 Notizen, 489 ohne Typ, 0 Aufräumen; eine neue Notiz vom iPad kam live per SSE an.
+
+Befund: Der Vault hat ein eigenes Typ-System im Feld `typ:` (326 Notizen), dazu `status`, `bereich` (Liste),
+`erstellt`, `aktualisiert`, `id` (P…, A…, I…). Aufgaben stehen nicht als Checkboxen, sondern als Tabelle in
+`planung/aufgaben.md` (Spalten ID, Handlung, Bereich mit Projekt-ID, Status offen/in_arbeit/erledigt, Frist als
+Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vorlage).
+
+- **M1 ✅ Cortex liest `typ:`** (Entscheidung 5.11.) und übersetzt die Werte, im Vault ändert sich nichts.
+  `type:` hat Vorrang, falls beides da ist.
+
+  | `typ` im Vault | Cortex-Typ |
+  |---|---|
+  | projekt | project |
+  | tag | daily |
+  | kurs, kursuebersicht | course |
+  | bewerbung | job |
+  | alle übrigen (quelle, thema, idee, video, konzept, vergleich, entscheidung, …) und ohne `typ` | note |
+
+  Der ursprüngliche Wert bleibt sichtbar (Badge), damit nichts verloren geht.
+- **M2 ✅ Projekte: Pflicht sind nur Titel und Status** (ersetzt D2). Nächster Schritt und Frist kommen aus
+  `planung/aufgaben.md` über die Projekt-ID in der Spalte Bereich. `repo` optional. Status-Übersetzung:
+  aktiv → active, geplant/vorgeschlagen/konzept/entwurf → idea, pausiert → paused, abgeschlossen/erledigt → done.
+- **M3 ✅ Ziele-Screen liest `me/ziele.md`** (Abschnitte Vision, 3 Jahre, Jahr, Semester, Quartal-Tabelle) statt
+  eigener Ziel-Notizen. Bis die Datei ausgefüllt ist, zeigt der Screen einen Hinweis.
+- **M4 🟡 `.cortexignore`** im Vault mit `templates/`, `system/befehle/`, `me/privat/` (Vault-Regel: nie
+  einlesen). `raw/` und `derived/` bleiben sichtbar. Wird erst nach Freigabe des Phase-2-Plans angelegt.
+- **M5 🟡 Todos aus der Aufgabentabelle.** „Abhaken“ setzt in `planung/aufgaben.md` die Status-Zelle der Zeile
+  auf `erledigt` (statt `- [ ]` → `- [x]`). Checkbox-Aufgaben in anderen Notizen bleiben zusätzlich sichtbar.
+- **M6 🟡 Schreiben verträgt sich mit Remotely Save.** Vault-Regel: dieselbe Datei nicht gleichzeitig in Obsidian
+  und anderswo ändern. `writeNote()` prüft vor dem Schreiben, ob die Datei seit dem Lesen geändert wurde, und
+  bricht dann ab (kein stilles Überschreiben).
+- Der GWI-Projektentwurf aus `Gehirn-Sicherungen` liegt schon vollständig im Vault (`outputs/studium/GWI-1530/`,
+  53 von 53 Dateien). Nichts zu kopieren.
+- Behoben: `next.config.ts` hat die `.env` im Repo-Wurzelordner nie geladen (Zwischenspeicher von
+  `loadEnvConfig`), Cortex zeigte deshalb immer den Demo-Vault.
+- Windows: `better-sqlite3` 13 bringt das Windows-Paket mit, node-gyp verlangt trotzdem Python. Umgehung:
+  `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver`.
