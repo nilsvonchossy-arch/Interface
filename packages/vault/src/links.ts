@@ -17,7 +17,11 @@ function splitTarget(inner: string): { target: string; heading?: string; alias?:
   let heading: string | undefined;
   const hash = rest.search(/[#^]/);
   if (hash >= 0) {
-    heading = rest.slice(hash + 1).replace(/^[#^]+/, '').trim() || undefined;
+    heading =
+      rest
+        .slice(hash + 1)
+        .replace(/^[#^]+/, '')
+        .trim() || undefined;
     rest = rest.slice(0, hash);
   }
   const target = rest.trim().replace(/\.md$/i, '');

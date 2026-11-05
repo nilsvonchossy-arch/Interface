@@ -263,13 +263,18 @@ export class VaultIndex {
     );
     if (candidates.length === 0) return null;
     if (candidates.length === 1) return candidates[0] ?? null;
-    const wanted = target.toLowerCase().replace(/\.md$/i, '');
-    const exact = candidates.find((p) => {
-      const bare = p.toLowerCase().replace(/\.md$/i, '');
-      return bare === wanted || bare.endsWith(`/${wanted}`);
-    });
-    if (exact) return exact;
-    return [...candidates].sort((a, b) => a.length - b.length || a.localeCompare(b))[0] ?? null;
+    const byLength = [...candidates].sort((a, b) => a.length - b.length || a.localeCompare(b));
+    // Nur ein Link mit Ordnerangabe ([[Projekte/Cortex]]) wählt über den Pfad. Sonst wäre das Ergebnis
+    // von der Einlese-Reihenfolge abhängig, weil jeder Kandidat auf „/Name“ endet.
+    if (target.includes('/')) {
+      const wanted = target.toLowerCase().replace(/\.md$/i, '');
+      const exact = byLength.find((p) => {
+        const bare = p.toLowerCase().replace(/\.md$/i, '');
+        return bare === wanted || bare.endsWith(`/${wanted}`);
+      });
+      if (exact) return exact;
+    }
+    return byLength[0] ?? null;
   }
 
   detail(path: string): NoteDetail | null {
@@ -345,7 +350,9 @@ export class VaultIndex {
   }
 
   setMeta(key: string, value: string): void {
-    this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+    this.db
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .run(key, value);
   }
 
   getMetaValue(key: string): string | undefined {
@@ -360,7 +367,9 @@ export class VaultIndex {
     }[];
     const byType: Record<string, number> = {};
     for (const r of byTypeRows) byType[r.type || 'ohne Typ'] = r.c;
-    const openTasks = (this.db.prepare(`SELECT COUNT(*) AS c FROM tasks WHERE status IN ('open', 'in-progress')`).get() as { c: number }).c;
+    const openTasks = (
+      this.db.prepare(`SELECT COUNT(*) AS c FROM tasks WHERE status IN ('open', 'in-progress')`).get() as { c: number }
+    ).c;
     const issues = (this.db.prepare(`SELECT COUNT(*) AS c FROM notes WHERE issues != '[]'`).get() as { c: number }).c;
     return { notes, byType, openTasks, issues };
   }

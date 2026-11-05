@@ -64,7 +64,8 @@ function waitFor(vault: Vault, predicate: (e: VaultEvent) => boolean, timeoutMs 
 const FILES = {
   'Projekte/Cortex.md':
     '---\ntype: project\nstatus: active\nrepo: nilsvonchossy-arch/Interface\nnext_action: Phase 0 abschließen\ndue: 2026-11-30\n---\n# Cortex\nGehirn-Schnittstelle. Siehe [[Zettelkasten]].\n- [ ] Indexer testen 📅 2026-11-05 ⏫\n- [x] Plan lesen',
-  'Ziele/Fundament.md': '---\ntype: goal\nhorizon: quarter\nprogress: 10\nprojects: ["[[Cortex]]"]\n---\nZiel mit Prüfungsstress.',
+  'Ziele/Fundament.md':
+    '---\ntype: goal\nhorizon: quarter\nprogress: 10\nprojects: ["[[Cortex]]"]\n---\nZiel mit Prüfungsstress.',
   'Wissen/Zettelkasten.md': '---\ntype: note\ntags: [methode]\n---\nNotizen verknüpfen, zurück zu [[Cortex]].',
   'Archiv/Cortex.md': 'Alte Notiz mit gleichem Namen.',
   'Privat/Tagebuch.md': 'Geheim.',
@@ -77,9 +78,12 @@ describe('Index', () => {
   it('liest alle Notizen außer ignorierten und versteckten', async () => {
     const { vaultPath, dataDir } = tempVault(FILES);
     const vault = await open(vaultPath, dataDir);
-    expect(vault.list().map((n) => n.path).sort()).toEqual(
-      ['Archiv/Cortex.md', 'Projekte/Cortex.md', 'Wissen/Zettelkasten.md', 'Ziele/Fundament.md'].sort(),
-    );
+    expect(
+      vault
+        .list()
+        .map((n) => n.path)
+        .sort(),
+    ).toEqual(['Archiv/Cortex.md', 'Projekte/Cortex.md', 'Wissen/Zettelkasten.md', 'Ziele/Fundament.md'].sort());
     const stats = vault.stats();
     expect(stats.notes).toBe(4);
     expect(stats.byType).toMatchObject({ project: 1, goal: 1, note: 1, 'ohne Typ': 1 });
@@ -98,7 +102,9 @@ describe('Index', () => {
 
   it('weigert sich, den Index in den Vault zu legen', () => {
     const { vaultPath } = tempVault(FILES);
-    expect(() => createVault({ vaultPath, dbPath: join(vaultPath, '.cortex', 'index.db'), watch: false })).toThrow(/nicht im Vault/);
+    expect(() => createVault({ vaultPath, dbPath: join(vaultPath, '.cortex', 'index.db'), watch: false })).toThrow(
+      /nicht im Vault/,
+    );
   });
 
   it('sucht im Volltext mit Präfix und ohne Umlaut-Probleme', async () => {
@@ -173,7 +179,10 @@ describe('Watcher', () => {
     expect(addEvent.kind === 'upsert' && addEvent.note.tags).toEqual(['inbox']);
     expect(vault.search('Sprachnotizen')[0]?.path).toBe('Inbox/Idee.md');
 
-    const changed = waitFor(vault, (e) => e.kind === 'upsert' && e.note.path === 'Inbox/Idee.md' && e.note.title === 'Bessere Idee');
+    const changed = waitFor(
+      vault,
+      (e) => e.kind === 'upsert' && e.note.path === 'Inbox/Idee.md' && e.note.title === 'Bessere Idee',
+    );
     write(vaultPath, 'Inbox/Idee.md', '# Bessere Idee\nText');
     await changed;
 
