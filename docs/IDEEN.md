@@ -374,3 +374,54 @@ Ideen für später:
 - **N5 💡 Die KI fragt mit**: offene Nachfragen im Chat beantworten („Quiz 1 war 8 von 10“).
 - **N6 💡 Weitere Fragen**: Bewerbungsstatus nach zwei Wochen ohne Antwort (braucht M8), Tagesrückblick am Abend,
   Ziele am Quartalsende.
+
+## 12. Ideen des Nutzers zu Visualisierungen (5.11.2026)
+
+Frage: „Live-Animationen auch in anderen Themen, wenn die KI mir etwas zeigt, oder ein Menüpunkt mit einer Art
+Blender-Integration, wo ich Sachen mit Worten baue. Gern auch später.“
+
+- **W1 ✅ (gehört zu Phase 5) Die Bühne gilt für alle Themen**, nicht nur Märkte: `show_kpis`, `show_table`,
+  `show_timeline`, `show_graph`, `show_media` und `show_chart` mit eigenen Daten (z. B. Noten, Aufgaben pro Woche).
+- **W2 💡 `show_steps`**: Erklärbild, das sich Schritt für Schritt aufbaut (Ablauf, Kreislauf, Vergleich). Kleiner
+  Zusatz nach Phase 5.
+- **W3 💡 Werkstatt: 3D mit Worten im Browser.** Neuer Menüpunkt. Die KI beschreibt eine Szene als JSON (Grundformen,
+  Farben, Lage, Gruppen), Zod prüft sie, three.js zeigt sie drehbar und animiert (nur bei Bedarf geladen). Passt zur
+  Regel „Die KI schreibt keinen UI-Code“. Aufwand etwa eine Phase. Grenzen: einfache Modelle, keine Feinarbeit.
+- **W4 💡 Echtes Blender fernsteuern.** Blender auf dem PC plus eine Erweiterung (z. B. ein MCP-Server für Blender),
+  über die die KI Objekte anlegt, Materialien setzt und Bilder rendert; Cortex zeigt das Ergebnis. Aufwand etwa zwei
+  Phasen, braucht Blender, den Claude-Schlüssel und einen eigenen Prozess (A4). Sinnvoll nach Phase 7.
+
+## 13. Phase 5: Live-Visualisierungen (5.11.2026)
+
+Entscheidungen des Nutzers (5.11.):
+
+- **L1 ✅ Pins im Vault unter `outputs/cortex/dashboard.md`** (wie im Plan als JSON-Block). Ein Block `cortex-card` pro
+  Karte, dazu ein Block `cortex-watchlist`. Die Notiz entsteht beim ersten Pin, jede Änderung mit Commit. Kurs-Charts
+  werden ohne Kursdaten gespeichert und beim Anzeigen frisch geladen. Ändern über `CORTEX_DASHBOARD_PATH`.
+- **L2 ✅ Watchlist zum Start**: DAX (`^GDAXI`), S&P 500 (`^GSPC`), MSCI World (`EUNL.DE`), Bitcoin (`BTC-EUR`),
+  Euro/Dollar (`EURUSD=X`), Gold (`GC=F`). Im Tab Märkte suchen, hinzufügen, entfernen; die KI schlägt neue Werte
+  mit `add_to_watchlist` vor (Bestätigung per Klick).
+- **L3 ✅ Eigene Charts statt Lightweight Charts** (Abweichung vom Plan): Linie, Fläche, Balken und Kerzen als
+  SVG-Komponenten im Look von Cortex. Die Linie zeichnet sich per CSS ein (Clip-Rechteck mit `scaleX`), Balken
+  wachsen, Kennzahlen zählen hoch. Kein Zusatz-Download, kein fremdes Logo. Charts und Bühne laden erst bei Bedarf.
+- **L4 ✅ Marktdaten über `yahoo-finance2`** (wie im Plan) hinter einer Schnittstelle (`packages/markets`), mit
+  Zwischenspeicher (Kurse 60 s, Verläufe 5 min). An Yahoo gehen nur Kürzel. `CORTEX_MARKET=mock` für Tests.
+
+Umgesetzt:
+
+- **Bühne** neben dem Chat: über dem Inhalt (Desktop), im KI-Blatt (Handy, damit sie im Dialog bedienbar bleibt).
+  Escape schließt. Jede Karte mit Pin und Schließen; im Chat bleibt ein Knopf, der sie wieder zeigt.
+- **Werkzeuge** `market_quote`, `market_history`, `show_chart` (Kurse nur mit Kürzel und Zeitraum, der Server holt
+  die Daten; eigene Zahlen als `series`), `show_kpis`, `show_table`, `show_timeline`, `show_graph` (Nachbarschaft
+  einer Notiz), `show_media` (Bild oder YouTube über youtube-nocookie, lädt erst nach Klick), `add_to_watchlist`.
+  Alles mit Zod geprüft (`packages/ai/src/visuals.ts`), dieselben Schemas prüfen Pins beim Lesen.
+- **Märkte**: großer Chart (Heute, 1 M, 6 M, 1 J, 5 J; Fläche oder Kerzen), Kennzahlen, Watchlist mit Verlauf.
+- **Heute**: Abschnitt „Angepinnt“, sobald es Pins gibt.
+- Gate mit gespielter KI: Der Chart steht in unter 3 s auf der Bühne (gemessen im Test). Mit Claude hängt die Zeit
+  vom Modell ab (ein Werkzeugaufruf, Aufwand `medium`).
+
+Ideen für später:
+
+- **L5 💡 Vergleich im Chart** („DAX gegen MSCI World, 1 Jahr“): mehrere Kursreihen, auf 100 normiert.
+- **L6 💡 Kurs-Alarm** („Sag Bescheid, wenn Bitcoin unter 60.000 fällt“), braucht einen Zeitplan (Phase 6).
+- **L7 💡 Bilder aus dem Vault** auf der Bühne zeigen (Anhänge), statt nur Adressen aus dem Netz.

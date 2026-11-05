@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@cortex/ai": "workspace:*",
+    "@cortex/markets": "workspace:*",
     "@cortex/vault": "workspace:*",
     "@next/env": "16.4.5",
     "better-sqlite3": "^13.0.3",

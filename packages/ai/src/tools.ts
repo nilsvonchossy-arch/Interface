@@ -7,6 +7,7 @@ import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
 import type { CalendarEvent, TaskRow } from '@cortex/vault';
 import { z } from 'zod';
+import { STAGE_TOOL_LABELS, createStageTools } from './stage-tools';
 import type { ToolContext } from './types';
 
 /** Seiten, zu denen die KI wechseln darf (wie in der Sidebar). */
@@ -45,6 +46,7 @@ export const TOOL_LABELS: Record<string, string> = {
   complete_task: 'Abhaken vorschlagen',
   create_task: 'Aufgabe vorschlagen',
   add_inbox_note: 'In die Inbox schreiben',
+  ...STAGE_TOOL_LABELS,
 };
 
 const json = (value: unknown) => JSON.stringify(value);
@@ -409,5 +411,6 @@ export function createTools(ctx: ToolContext): BetaRunnableTool[] {
     completeTask,
     createTask,
     addInboxNote,
+    ...createStageTools(ctx),
   ];
 }

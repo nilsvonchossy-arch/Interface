@@ -7,3 +7,24 @@ export { createChatService, errorText, type ChatService, type ChatServiceOptions
 export { openChatStore, type ChatStore, type ChatTurn, type Conversation, type ToolChip } from './store';
 export { SCREENS, TOOL_LABELS, createTools, findInboxDir, inLocalRange, inboxFileName } from './tools';
 export type { ChatEvent, Proposal, ProposalAction, ToolContext, UiAction, UiState } from './types';
+export { RANGE_LABEL, STAGE_TOOL_LABELS, createStageTools, marketChart, neighborhood, newVisual } from './stage-tools';
+export {
+  chartSchema,
+  graphSchema,
+  kpisSchema,
+  marketSourceSchema,
+  mediaSchema,
+  stripForPin,
+  tableSchema,
+  timelineSchema,
+  visualSpecSchema,
+  youtubeId,
+  type ChartSpec,
+  type GraphSpec,
+  type KpisSpec,
+  type MediaSpec,
+  type TableSpec,
+  type TimelineSpec,
+  type Visual,
+  type VisualSpec,
+} from './visuals';

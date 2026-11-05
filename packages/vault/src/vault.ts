@@ -19,6 +19,15 @@ import { CORTEXIGNORE, createIgnoreMatcher, type IgnoreMatcher } from './ignore'
 import { VaultIndex, type FileMeta } from './indexer';
 import { PARSER_VERSION, parseNote } from './parse';
 import { buildQuestions, parseAnswer, questionAnswerSchema, staleStatus, type Question, type QuestionAnswer } from './questions';
+import {
+  addCard,
+  emptyDashboard,
+  parseDashboard,
+  removeCard,
+  setWatchlist as setWatchlistBlock,
+  type DashboardCard,
+  type DashboardFile,
+} from './dashboard';
 import { parseResults } from './results';
 import { noteIssues } from './schema';
 import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
@@ -60,6 +69,8 @@ export interface VaultOptions {
   timeZone?: string;
   /** Ordner im Vault, in dem der Vault seinen Kalender als .ics ablegt (Standard: outputs/kalender). */
   calendarDir?: string;
+  /** Dashboard-Notiz für angepinnte Karten und Watchlist (Standard: outputs/cortex/dashboard.md). */
+  dashboardPath?: string;
 }
 
 export interface Vault {
@@ -95,6 +106,12 @@ export interface Vault {
   questions(today?: string): Question[];
   /** Antwort auf eine Nachfrage ausführen (schreibt mit Commit). */
   answerQuestion(req: QuestionAnswer): Promise<WriteResult & { message: string }>;
+  /** Dashboard-Notiz lesen (Watchlist und angepinnte Karten, Inhalt ungeprüft). */
+  dashboard(): Promise<DashboardFile & { path: string; exists: boolean }>;
+  /** Karte anpinnen; legt die Dashboard-Notiz bei Bedarf an. */
+  pinCard(card: DashboardCard, label: string): Promise<WriteResult>;
+  unpinCard(id: string): Promise<WriteResult>;
+  setWatchlist(symbols: string[], action: string): Promise<WriteResult>;
   /** Letzte Commits der Cortex-Historie. */
   history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
@@ -386,6 +403,20 @@ export function createVault(options: VaultOptions): Vault {
       }
     }
   }
+  const dashboardPath = options.dashboardPath ?? 'outputs/cortex/dashboard.md';
+  /** Dashboard ändern: lesen (oder neu anlegen), umformen, mit Konfliktschutz schreiben. */
+  async function editDashboard(change: (content: string, today: string) => string, action: string) {
+    const w = needWriter().writer;
+    const today = todayIn(timeZone);
+    const file = await w.read(dashboardPath);
+    let content: string;
+    try {
+      content = change(file?.content ?? emptyDashboard(today), today);
+    } catch (err) {
+      throw new WriteError('conflict', err instanceof Error ? err.message : String(err));
+    }
+    return afterWrite(await w.writeNote({ path: dashboardPath, content, expected: file?.hash ?? null, action }));
+  }
   const readIcs = createIcsCache(vaultPath);
   const calendarDir = options.calendarDir ?? 'outputs/kalender';
 
@@ -439,6 +470,15 @@ export function createVault(options: VaultOptions): Vault {
     updateFrontmatter: async (update) => afterWrite(await updateFrontmatter(needWriter().writer, update)),
     createTask: async (task) => afterWrite(await createTableTask(needWriter().writer, task)),
     rescheduleTask: async (input) => afterWrite(await rescheduleTask(needWriter().writer, input)),
+    async dashboard() {
+      const file = await needWriter()
+        .writer.read(dashboardPath)
+        .catch(() => null);
+      return { path: dashboardPath, exists: file !== null, ...parseDashboard(file?.content ?? '') };
+    },
+    pinCard: (card, label) => editDashboard((c, today) => addCard(c, card, today), `Karte angepinnt: ${label}`.slice(0, 200)),
+    unpinCard: (id) => editDashboard((c, today) => removeCard(c, id, today), 'Karte gelöst'),
+    setWatchlist: (symbols, action) => editDashboard((c, today) => setWatchlistBlock(c, symbols, today), action.slice(0, 200)),
     addCourseResult: async (input) => afterWrite(await addCourseResult(needWriter().writer, input)),
     taskRegisterPath: () => index.list().find((n) => n.kind === 'aufgabenregister')?.path ?? null,
     history: (limit) => needWriter().history.log(limit),

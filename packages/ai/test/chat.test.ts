@@ -143,7 +143,7 @@ describe('runChat', () => {
     expect(first.headers.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01');
     expect((first.body.messages as { role: string }[]).map((m) => m.role)).toEqual(['user', 'system']);
     const tools0 = first.body.tools as { name: string; eager_input_streaming?: boolean }[];
-    expect(tools0).toHaveLength(13);
+    expect(tools0).toHaveLength(22);
     expect(tools0.every((t) => t.eager_input_streaming)).toBe(true);
     expect(requests[1]!.body.messages).toHaveLength(4);
   });

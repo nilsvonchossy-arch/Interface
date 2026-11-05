@@ -51,6 +51,15 @@ describe('Werkzeug-Schemas', () => {
       'complete_task',
       'create_task',
       'add_inbox_note',
+      'market_quote',
+      'market_history',
+      'show_chart',
+      'show_kpis',
+      'show_table',
+      'show_graph',
+      'show_media',
+      'show_timeline',
+      'add_to_watchlist',
     ]);
     for (const tool of byName.values()) {
       expect(('description' in tool && tool.description?.length) || 0).toBeGreaterThan(20);

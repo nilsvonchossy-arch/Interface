@@ -1,6 +1,7 @@
 // Chat-Dienst: hält Gespräche und Vorschläge, baut pro Frage die Werkzeuge und den Kontext und führt die Runde
 // mit Claude (oder der gespielten KI) aus. Die Web-App ruft nur diese Funktionen auf.
 
+import type { Markets } from '@cortex/markets';
 import type { CalendarEvent, Vault } from '@cortex/vault';
 import { todayIn } from '@cortex/vault';
 import { CHAT_MODEL, createClient, runChat, titleFor } from './chat';
@@ -10,6 +11,7 @@ import { contextMessage } from './prompt';
 import type { ChatStore, ChatTurn, Conversation, ToolChip } from './store';
 import { createTools, findInboxDir, inLocalRange } from './tools';
 import type { ChatEvent, Proposal, UiState } from './types';
+import type { Visual } from './visuals';
 
 const SCREEN_LABELS: Record<string, string> = {
   '/': 'Heute',
@@ -34,6 +36,8 @@ export interface ChatServiceOptions {
   /** Inbox-Ordner; ohne Angabe wird er im Vault gesucht (00_inbox, „00 Inbox“, Inbox). */
   inboxDir?: string | undefined;
   repoStatus?: ((repo: string) => Promise<unknown>) | undefined;
+  /** Marktdaten für market_* und Kurs-Charts */
+  markets?: Markets | undefined;
   now?: () => Date;
 }
 
@@ -89,12 +93,14 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
       const today = todayIn(timeZone, at);
       const chips = new Map<string, ToolChip>();
       const proposalIds: string[] = [];
+      const visuals: Visual[] = [];
       const userTurn: ChatTurn = { role: 'user', text: input.text, at: at.toISOString() };
 
       // Jedes Ereignis geht an den Browser; Chips merken wir uns für den gespeicherten Verlauf.
       const track = (e: ChatEvent) => {
         if (e.type === 'tool') chips.set(e.id, { id: e.id, name: e.name, label: e.label, status: e.status, summary: e.summary });
         if (e.type === 'proposal') proposalIds.push(e.proposal.id);
+        if (e.type === 'visual') visuals.push(e.visual);
         emit(e);
       };
 
@@ -108,6 +114,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
         conversationId: conv.id,
         inboxDir: opts.inboxDir ?? findInboxDir(vault.list().map((n) => n.folder)),
         repoStatus: opts.repoStatus,
+        markets: opts.markets,
         propose: (title, detail, action) => proposals.add(conv.id, title, detail, action),
         emit: track,
       });
@@ -138,6 +145,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
           at: now().toISOString(),
           ...(chips.size ? { tools: [...chips.values()] } : {}),
           ...(proposalIds.length ? { proposals: proposalIds } : {}),
+          ...(visuals.length ? { visuals } : {}),
         });
         const needsTitle = !conv.title;
         if (needsTitle) conv.title = input.text.slice(0, 40);

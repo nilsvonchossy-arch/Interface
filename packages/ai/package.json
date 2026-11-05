@@ -5,7 +5,9 @@
   "description": "KI-Kern von Cortex: Werkzeuge (Zod), System-Prompt, Tool Runner mit Streaming und Bestätigungen",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./visuals": "./src/visuals.ts",
+    "./youtube": "./src/youtube.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -14,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.5.0",
+    "@cortex/markets": "workspace:*",
     "@cortex/vault": "workspace:*",
     "better-sqlite3": "^13.0.3",
     "zod": "^4.6.7"

@@ -6,6 +6,7 @@ import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages
 import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import type { Proposal } from './types';
+import type { Visual } from './visuals';
 
 export interface ToolChip {
   id: string;
@@ -22,6 +23,8 @@ export interface ChatTurn {
   tools?: ToolChip[];
   /** IDs der Vorschläge aus dieser Antwort */
   proposals?: string[];
+  /** Was die KI auf der Bühne gezeigt hat */
+  visuals?: Visual[];
   error?: string;
 }
 

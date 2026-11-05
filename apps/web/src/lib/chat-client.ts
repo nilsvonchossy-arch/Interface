@@ -5,6 +5,7 @@
 
 import type { ChatEvent, ChatTurn, Proposal, UiAction, UiState as ChatUiState } from '@cortex/ai';
 import { createStore, useStore } from 'zustand';
+import { showOnStage } from './stage-store';
 
 export interface ConversationInfo {
   id: string;
@@ -126,6 +127,10 @@ function apply(event: ChatEvent, onUi: (action: UiAction) => void): void {
       break;
     case 'ui':
       onUi(event.action);
+      break;
+    case 'visual':
+      showOnStage(event.visual);
+      patchLive((t) => ({ ...t, visuals: [...(t.visuals ?? []), event.visual] }));
       break;
     case 'error':
       patchLive((t) => ({ ...t, error: event.message }));
