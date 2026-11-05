@@ -87,3 +87,10 @@ export function snippetParts(snippet: string): { text: string; hit: boolean }[] 
     .filter(Boolean)
     .map((part) => (part.startsWith('«') ? { text: part.slice(1, -1), hit: true } : { text: part, hit: false }));
 }
+
+/** Wikilinks für die Anzeige kürzen: „[[Ordner/Notiz|Alias]]“ → „Alias“, „[[Ordner/Notiz]]“ → „Notiz“. */
+export function plainLinks(text: string): string {
+  return text
+    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/!?\[\[([^\]]+)\]\]/g, (_, t: string) => (t.split('#')[0] ?? t).split('/').pop() ?? t);
+}

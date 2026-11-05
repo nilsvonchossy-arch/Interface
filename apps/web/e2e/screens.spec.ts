@@ -66,3 +66,39 @@ test('Screenshots Phase 1', async ({ browser, baseURL }) => {
     },
   });
 });
+
+// Abnahme Phase 2 (Demo-Vault): neue Screens in hell und dunkel, Desktop und Handy.
+test('Screenshots Phase 2', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-2');
+  mkdirSync(out, { recursive: true });
+  const pages: [string, string][] = [
+    ['todos', '/todos'],
+    ['projekte', '/projekte'],
+    ['ziele', '/ziele'],
+    ['uni', '/uni'],
+    ['graph', '/brain?ansicht=graph'],
+  ];
+  await warmUp(
+    browser,
+    pages.map(([, url]) => url),
+  );
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [name, url] of pages) {
+      for (const [device, opts] of [
+        ['desktop', DESKTOP],
+        ['handy', MOBILE],
+      ] as const) {
+        const context = await browser.newContext({ ...opts, baseURL: base });
+        await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.locator('#inhalt').waitFor();
+        await page.waitForTimeout(2200);
+        await page.screenshot({ path: path.join(out, `${name}-${theme}-${device}.png`) });
+        await context.close();
+      }
+    }
+  }
+});

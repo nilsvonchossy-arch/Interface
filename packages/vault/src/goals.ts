@@ -27,7 +27,8 @@ export interface GoalsFile {
 const HORIZONS: [GoalSection['horizon'], RegExp][] = [
   ['vision', /vision|leben|10\s*jahre/i],
   ['years', /\b[2-9]\s*jahre/i],
-  ['year', /(dieses|diesem)\s+jahr|jahresziel|\b20\d\d\b/i],
+  // Nur eine allein stehende Jahreszahl („## 2027“), kein Datum in der Überschrift.
+  ['year', /(dieses|diesem)\s+jahr|jahresziel|^(ziele\s+)?20\d\d$/i],
   ['semester', /semester/i],
   ['quarter', /quartal|\bq[1-4]\b/i],
 ];
@@ -39,10 +40,21 @@ function horizonOf(heading: string): GoalSection['horizon'] {
 
 const PLACEHOLDER = /^[-–—_.…\s]*$/;
 
+/** Fließtext für die Anzeige: Wikilinks auf ihren Namen kürzen, Hervorhebung entfernen. */
+function prose(text: string): string {
+  return text
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/\[\[([^\]]+)\]\]/g, (_, t: string) => t.split('/').pop() ?? t)
+    .replace(/[*_`]{1,2}([^*_`]+)[*_`]{1,2}/g, '$1')
+    .trim();
+}
+
 export function parseGoals(path: string, body: string): GoalsFile {
   const sections: GoalSection[] = [];
   let current: GoalSection | null = null;
   let header: string[] | null = null;
+  // Erster Absatz je Abschnitt, falls der Abschnitt keine Liste hat (z. B. „## Bestätigtes Sportziel“).
+  const firstParagraph = new Map<GoalSection, string>();
 
   for (const raw of body.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trimEnd();
@@ -83,6 +95,14 @@ export function parseGoals(path: string, body: string): GoalsFile {
       continue;
     }
     header = null;
+    const text = line.trim();
+    if (text && !firstParagraph.has(current) && !/^[>#_*]/.test(text)) firstParagraph.set(current, prose(text));
+  }
+
+  // Eigene Abschnitte, die „Ziel“ heißen und nur Fließtext haben, zählen mit ihrem ersten Absatz.
+  for (const s of sections) {
+    const para = firstParagraph.get(s);
+    if (s.items.length === 0 && /ziel/i.test(s.heading) && para) s.items.push({ text: para });
   }
 
   // Abschnitte ohne Horizont (z. B. „Bereiche“) mit Erklärtext ohne Liste sind keine Ziele.

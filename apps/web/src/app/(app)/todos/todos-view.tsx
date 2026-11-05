@@ -11,18 +11,17 @@ import { CheckButton } from '@/components/ui/check-button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { brainHref, daysUntil, formatDay, relativeDay, todayIso } from '@/lib/format';
+import { brainHref, daysUntil, formatDay, plainLinks, relativeDay, todayIso } from '@/lib/format';
 import { taskKey, toggleTask } from '@/lib/task-actions';
 import { useVaultData } from '@/lib/use-vault-data';
 import { cn } from '@/lib/utils';
 
 type Tab = 'open' | 'done';
 type Source = 'all' | 'table' | 'checkbox';
-type Notice =
-  | { kind: 'done'; task: TaskRow; before: TaskRow; done: boolean }
-  | { kind: 'error'; message: string };
+type Notice = { kind: 'done'; task: TaskRow; before: TaskRow; done: boolean } | { kind: 'error'; message: string };
 
 const OPEN = new Set(['open', 'in-progress']);
+const GROUP_LIMIT = 25;
 
 interface Group {
   id: string;
@@ -56,6 +55,8 @@ export function TodosView({ initialTasks, isDemo }: { initialTasks: TaskRow[]; i
   const [source, setSource] = useState<Source>('all');
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
+  // Lange Gruppen zuerst gekürzt (spart Rechenzeit beim Laden großer Aufgabenlisten).
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const today = todayIso();
 
   // Hinweis nach 8 s ausblenden
@@ -70,10 +71,7 @@ export function TodosView({ initialTasks, isDemo }: { initialTasks: TaskRow[]; i
     [data.tasks, source],
   );
   const open = useMemo(() => bySource.filter((t) => OPEN.has(t.status)), [bySource]);
-  const done = useMemo(
-    () => bySource.filter((t) => t.status === 'done' || t.status === 'cancelled').reverse(),
-    [bySource],
-  );
+  const done = useMemo(() => bySource.filter((t) => t.status === 'done' || t.status === 'cancelled').reverse(), [bySource]);
   const overdue = open.filter((t) => t.due && t.due < today).length;
   const dueToday = open.filter((t) => t.due === today).length;
   const hasTable = data.tasks.some((t) => t.source === 'table');
@@ -173,10 +171,20 @@ export function TodosView({ initialTasks, isDemo }: { initialTasks: TaskRow[]; i
               </CardHeader>
               <CardContent className="pt-1 pb-4">
                 <ul className="-mx-3 space-y-0.5" data-testid={`todo-group-${g.id}`}>
-                  {g.items.map((t) => (
+                  {(expanded[g.id] ? g.items : g.items.slice(0, GROUP_LIMIT)).map((t) => (
                     <TodoItem key={taskKey(t)} task={t} today={today} pending={!!pending[taskKey(t)]} onToggle={onToggle} />
                   ))}
                 </ul>
+                {!expanded[g.id] && g.items.length > GROUP_LIMIT && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-1 -ml-3"
+                    onClick={() => setExpanded((e) => ({ ...e, [g.id]: true }))}
+                  >
+                    Alle {g.items.length} anzeigen
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -210,13 +218,13 @@ function TodoItem({
         partial={task.status === 'in-progress'}
         pending={pending}
         disabled={cancelled}
-        label={`${task.text} ${done ? 'wieder öffnen' : 'erledigt'}`}
+        label={`${plainLinks(task.text)} ${done ? 'wieder öffnen' : 'erledigt'}`}
         onClick={() => onToggle(task)}
         className="mt-px"
       />
       <div className="min-w-0 flex-1">
         <p className={cn('text-sm leading-6', (done || cancelled) && 'text-fg-3 line-through decoration-line-strong')}>
-          {task.text}
+          {plainLinks(task.text)}
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
           {task.id && <span className="font-mono text-[11px] text-fg-3">{task.id}</span>}
@@ -238,8 +246,13 @@ function TodoItem({
               <Hourglass className="size-3" aria-hidden /> wartet auf {task.waitingFor}
             </span>
           )}
-          <Link href={brainHref(task.path)} className="flex items-center gap-0.5 text-fg-3 hover:text-accent-fg">
-            {task.noteTitle}
+          {/* Tabellen-Aufgaben stehen alle in derselben Liste: dort nur ein kleiner Link statt des Titels. */}
+          <Link
+            href={brainHref(task.path)}
+            className="flex items-center gap-0.5 text-fg-3 hover:text-accent-fg"
+            {...(task.source === 'table' ? { 'aria-label': `In ${task.noteTitle} öffnen`, title: task.noteTitle } : {})}
+          >
+            {task.source !== 'table' && task.noteTitle}
             <ArrowUpRight className="size-3" aria-hidden />
           </Link>
         </div>
@@ -262,7 +275,9 @@ function NoticeBar({
       role="status"
       className={cn(
         'mb-5 flex items-center gap-3 rounded-full py-1.5 pr-1.5 pl-4 text-sm',
-        notice.kind === 'error' ? 'bg-pink-soft text-danger-fg dark:bg-danger/15' : 'bg-ink text-ink-fg dark:bg-surface-2 dark:text-fg',
+        notice.kind === 'error'
+          ? 'bg-pink-soft text-danger-fg dark:bg-danger/15'
+          : 'bg-ink text-ink-fg dark:bg-surface-2 dark:text-fg',
       )}
     >
       {notice.kind === 'error' ? (
@@ -274,14 +289,20 @@ function NoticeBar({
         <>
           <CircleCheck className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 truncate">
-            „{notice.task.text}“ {notice.done ? 'erledigt' : 'wieder offen'} · in der Notiz gespeichert
+            „{plainLinks(notice.task.text)}“ {notice.done ? 'erledigt' : 'wieder offen'} · in der Notiz gespeichert
           </span>
           <Button size="xs" variant="secondary" onClick={() => onUndo(notice)}>
             <Undo2 /> Rückgängig
           </Button>
         </>
       )}
-      <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label="Hinweis schließen" className="text-current hover:bg-white/10">
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        onClick={onClose}
+        aria-label="Hinweis schließen"
+        className="text-current hover:bg-white/10"
+      >
         <X />
       </Button>
     </div>

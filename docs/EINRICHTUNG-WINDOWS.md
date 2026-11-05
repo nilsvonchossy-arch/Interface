@@ -14,11 +14,12 @@ PowerShell danach **schließen und neu öffnen**, dann:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-npm install -g pnpm@10
+npm install -g pnpm@10.28.0
 node -v
 ```
 
-`node -v` muss v22.22 oder höher zeigen (v24 passt). Die erste Zeile erlaubt PowerShell, `npm` und `pnpm` zu
+`node -v` muss v22.22 oder höher zeigen (v24 und v26 passen). pnpm in genau der Version aus `package.json`
+(`packageManager`), sonst bricht `pnpm install` mit „Failed to switch pnpm“ ab. Die erste Zeile erlaubt PowerShell, `npm` und `pnpm` zu
 starten; ohne sie kommt „Die Ausführung von Skripts ist auf diesem System deaktiviert“.
 
 ## 2. Vault in Dropbox offline halten
@@ -35,11 +36,12 @@ mkdir $HOME\Code
 cd $HOME\Code
 git clone https://github.com/nilsvonchossy-arch/Interface.git
 cd Interface
-git checkout phase-1
+git config core.autocrlf false
 ```
 
-Beim Klonen öffnet sich ein Browserfenster für die GitHub-Anmeldung. `phase-1` ist der neueste Stand, solange
-die Pull Requests #1 und #2 nicht gemerged sind; danach reicht `main`.
+Für die GitHub-Anmeldung vorher `winget install --id GitHub.cli -e` und `gh auth login --web`. Welcher Branch der
+neueste ist, steht in [UEBERGABE.md](UEBERGABE.md) (`git checkout <branch>`). `core.autocrlf false` verhindert,
+dass Git für Windows die Zeilenenden umschreibt.
 
 Den Code nicht in Dropbox legen: `node_modules` hat zehntausende Dateien und würde Dropbox lahmlegen.
 
@@ -62,9 +64,14 @@ Speichern, Notepad schließen.
 ## 5. Starten
 
 ```powershell
-pnpm install
+pnpm install --ignore-scripts
+pnpm rebuild esbuild sharp unrs-resolver
 pnpm dev
 ```
+
+`--ignore-scripts`: `better-sqlite3` bringt das fertige Windows-Paket schon mit, würde ohne den Schalter aber
+Python und C++-Werkzeuge zum Kompilieren verlangen. Die zweite Zeile baut die übrigen Pakete, die ein
+Installationsskript brauchen.
 
 Im Browser **http://localhost:3000** öffnen. Fragt die Windows-Firewall nach Node.js: „Private Netzwerke“ erlauben
 oder abbrechen, localhost funktioniert in beiden Fällen. Beenden mit `Strg + C` im PowerShell-Fenster.
@@ -81,8 +88,14 @@ oder abbrechen, localhost funktioniert in beiden Fällen. Beenden mit `Strg + C`
 |---|---|
 | „Ausführung von Skripts … deaktiviert“ | Schritt 1, `Set-ExecutionPolicy …` |
 | `node` oder `pnpm` nicht gefunden | PowerShell neu öffnen; sonst Windows neu anmelden |
-| Fehler bei `better-sqlite3` während `pnpm install` | Meldung komplett kopieren und an Claude schicken |
+| Fehler bei `better-sqlite3` während `pnpm install` („find Python“) | Schritt 5: `pnpm install --ignore-scripts` |
+| Seite lädt im Dev-Modus ständig neu | `pnpm dev` beenden (`Strg + C`) und neu starten; `pnpm typecheck` nicht parallel laufen lassen |
+| `pnpm e2e` findet keinen Browser | einmalig `pnpm --filter @cortex/web exec playwright install chromium`; vorher `pnpm dev` beenden |
 | „Vault nicht gefunden“ in Cortex | Pfad in `.env` prüfen (Schrägstriche nach vorn, Anführungszeichen), `pnpm dev` neu starten |
 | Notizen fehlen oder kommen nicht live | Vault-Ordner in Dropbox „offline verfügbar“; sonst `CORTEX_WATCH_POLLING=1` in `.env` |
 
 Ab dem zweiten Mal reicht: PowerShell öffnen, `cd $HOME\Code\Interface`, `pnpm dev`.
+
+Ab Phase 2 schreibt Cortex in den Vault, wenn du in Cortex etwas tust (eine Aufgabe abhaken). Jede Änderung landet
+als Git-Commit in `.cortex-history\` im Code-Ordner. Diesen Ordner nicht löschen: Daraus lässt sich jede Änderung
+zurückholen.

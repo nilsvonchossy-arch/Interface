@@ -47,7 +47,13 @@ export function UniView({ initialCourses, isDemo }: { initialCourses: CourseView
       ) : (
         <>
           <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-3">
-            <Stat index={0} icon={<GraduationCap />} label="Kurse" value={<CountUp value={courses.length} />} hint={courses[0]?.semester ?? undefined} />
+            <Stat
+              index={0}
+              icon={<GraduationCap />}
+              label="Kurse"
+              value={<CountUp value={courses.length} />}
+              hint={courses[0]?.semester ?? undefined}
+            />
             <Stat
               index={1}
               icon={<CircleDashed />}
@@ -60,7 +66,9 @@ export function UniView({ initialCourses, isDemo }: { initialCourses: CourseView
               icon={<CalendarClock />}
               label="Nächster Termin"
               value={next ? <span className="text-[2rem]">{formatDay(next.date, today)}</span> : '–'}
-              hint={next ? `${next.label} · ${next.course.title.split(' – ')[0]} · ${relativeDay(next.date, today)}` : 'keine Termine'}
+              hint={
+                next ? `${next.label} · ${next.course.title.split(' – ')[0]} · ${relativeDay(next.date, today)}` : 'keine Termine'
+              }
             />
           </div>
 
@@ -84,7 +92,10 @@ export function UniView({ initialCourses, isDemo }: { initialCourses: CourseView
                     {upcoming.slice(0, 12).map((d) => {
                       const n = daysUntil(d.date, today);
                       return (
-                        <li key={`${d.course.path}:${d.key}:${d.date}`} className="flex items-start gap-3 rounded-tile px-3 py-2 hover:bg-surface-2">
+                        <li
+                          key={`${d.course.path}:${d.key}:${d.date}`}
+                          className="flex items-start gap-3 rounded-tile px-3 py-2 hover:bg-surface-2"
+                        >
                           <span
                             className={cn(
                               'tabular w-14 shrink-0 text-xs leading-5 font-medium',
@@ -136,7 +147,9 @@ function CourseCard({ course: c, today, index }: { course: CourseView; today: st
       </CardHeader>
       <CardContent className="pt-3 pb-5">
         {future.length === 0 ? (
-          <p className="text-sm text-fg-3">{c.dates.length ? 'Alle Termine liegen hinter dir.' : 'Keine Termine im Frontmatter.'}</p>
+          <p className="text-sm text-fg-3">
+            {c.dates.length ? 'Alle Termine liegen hinter dir.' : 'Keine Termine im Frontmatter.'}
+          </p>
         ) : (
           <ul className="grid gap-2 @lg:grid-cols-2">
             {future.slice(0, 6).map((d) => (

@@ -2,7 +2,7 @@
 
 import type { NoteSummary, SearchHit } from '@cortex/vault';
 import { CircleDashed } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
 import { relativeTime, snippetParts, typeColor, typeLabel } from '@/lib/format';
 
@@ -32,8 +32,31 @@ function useNow(): number | null {
   );
 }
 
+// Große Vaults: erst 60 Einträge, weitere beim Scrollen (je 120). Spart beim Laden Rechenzeit (Lighthouse TBT).
+const FIRST = 60;
+const STEP = 120;
+
 export function NoteList({ notes, selected, onSelect, flash, searching, emptyText }: Props) {
   const now = useNow();
+  const [limit, setLimit] = useState(FIRST);
+  const sentinel = useRef<HTMLLIElement>(null);
+  // Die ausgewählte Notiz bleibt sichtbar, auch wenn sie weit unten steht.
+  const selectedIndex = selected ? notes.findIndex((n) => n.path === selected) : -1;
+  const shown = notes.slice(0, Math.max(limit, selectedIndex + 1));
+  const more = shown.length < notes.length;
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setLimit((l) => l + STEP);
+      },
+      { rootMargin: '400px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, shown.length]);
 
   if (notes.length === 0) {
     return <p className="px-4 py-10 text-center text-sm text-fg-3">{emptyText}</p>;
@@ -41,7 +64,7 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
 
   return (
     <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-3" data-testid="note-list">
-      {notes.map((note) => {
+      {shown.map((note) => {
         const snippet = 'snippet' in note ? note.snippet : null;
         return (
           <li key={note.path}>
@@ -114,6 +137,11 @@ export function NoteList({ notes, selected, onSelect, flash, searching, emptyTex
           </li>
         );
       })}
+      {more && (
+        <li ref={sentinel} className="px-3 py-3 text-center text-xs text-fg-3">
+          {notes.length - shown.length} weitere …
+        </li>
+      )}
     </ul>
   );
 }

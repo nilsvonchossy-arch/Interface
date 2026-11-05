@@ -1,52 +1,58 @@
 # Übergabe an die nächste Claude-Code-Sitzung
 
-Stand: 5. November 2026. Bis hier lief Cortex in einer Cloud-Sitzung (ohne Zugriff auf den PC des Nutzers).
-Ab jetzt läuft die Arbeit lokal auf dem Windows-PC, weil Phase 2 den echten Vault braucht.
+Stand: 5. November 2026. Cortex läuft lokal auf dem Windows-PC des Nutzers (`C:\Users\nilsv\Code\Interface`) mit dem
+echten Vault aus Dropbox.
 
 ## Stand
 
 | Was | Wo | Status |
 |---|---|---|
-| Phase 0: Monorepo, Vault-Index, `/brain` live | PR #1 (`phase-0` → `main`) | fertig, Gate mit Demo-Vault grün |
-| Phase 1: Design System, App-Shell, Heute-Screen | PR #2 (`phase-1` → `phase-0`) | fertig, Gate geprüft |
-| Look und Bewegung nach Design-Vorlage „Dashboard V18“ | in PR #2, Werte in [DESIGN.md](DESIGN.md) | fertig |
-| Einrichtung auf Windows | [EINRICHTUNG-WINDOWS.md](EINRICHTUNG-WINDOWS.md) | Anleitung fertig, noch nicht ausgeführt |
+| Phase 0: Monorepo, Vault-Index, `/brain` live | `main` (PR #1) | fertig, Gate mit echtem Vault geprüft (5.11.) |
+| Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
+| Phase 2: Vault-Module | Branch `phase-2` | umgesetzt, Gate mit echtem Vault offen (siehe unten) |
 
-- Neuester Stand: Branch `phase-1`. Sind PR #1 und #2 gemerged, ist es `main`.
-- Checks zuletzt: typecheck, lint, 31 Vitest-Tests, 20 Playwright-Tests grün; Lighthouse (Handy, Produktions-Build)
-  Performance 90–93, sonst 100.
-- Unter Windows noch nie gelaufen. Mögliche Stolpersteine: PowerShell-Ausführungsrichtlinie, `better-sqlite3` beim
-  Installieren, Dropbox-Dateien nur online.
+- Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
+- Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
+  147 ohne Typ, 81 offene Aufgaben (45 aus der Aufgabentabelle), 5 unter „Aufräumen“, Graph mit 1440 Verbindungen.
+- Checks (5.11.): typecheck, lint, 57 Vitest-Tests, 34 Playwright-Tests grün. Lighthouse (Handy, Produktions-Build):
+  Demo-Vault alle Seiten 90–94; echter Vault Brain 89, Todos 88, Rest 90–94 (IDEEN.md M11).
+
+## Der echte Vault
+
+- Pfad: `C:/Users/nilsv/Dropbox/Apps/remotely-save/Mein Gehirn 4` (in `.env`). Das iPad gleicht per Obsidian-Plugin
+  Remotely Save ab (beim Start und alle 5 Minuten, versteckte Dateien nicht). Am PC ist Obsidian auf denselben Ordner
+  geöffnet. Der Ordner muss in Dropbox „offline verfügbar“ sein.
+- Der Vault hat eigene Regeln in seiner `CLAUDE.md` (Claude-Chat pflegt ihn): `typ:` statt `type:`, Aufgaben als
+  Tabelle in `planung/aufgaben.md`, Ziele in `me/ziele.md`, `raw/` nur lesen, `me/privat/` nie einlesen.
+  Cortex übersetzt das, statt den Vault umzuschreiben (IDEEN.md, Abschnitt 8).
+- `.cortexignore` im Vault (vom Nutzer freigegeben): `templates/`, `system/befehle/`, `me/privat/`.
+- Echte Inhalte nie ins Repo, auch nicht in Screenshots. Prüf-Screenshots nur im Scratchpad.
 
 ## Entscheidungen des Nutzers (Kurzfassung, Details in IDEEN.md)
 
-- Vault liegt in **Dropbox**, Obsidian läuft auf iPad und Windows-PC. Der PC läuft meistens.
-- Cortex läuft auf dem **Windows-PC**. Zugriff von iPad und Handy erst in Phase 8, Richtung Tailscale (A6).
-- Design nach Vorlage „Dashboard V18“: hell als Standard, Lavendel als Akzent, Pill-Sidebar (V1–V7).
-- Styleguide-Seite `/design` statt Storybook (A5).
-- Claude-Schlüssel ab Phase 4 als `CORTEX_CLAUDE_KEY`, **nie** `ANTHROPIC_API_KEY`.
+- M1–M6 ✅: `typ:` lesen; Projekte nur Titel und Status Pflicht; Ziele aus `me/ziele.md`; `.cortexignore`;
+  Abhaken setzt die Status-Zelle der Tabelle auf `erledigt`; Konfliktschutz beim Schreiben.
+- D10 ✅: Git-Historie in `.cortex-history/` außerhalb des Vaults, ohne Datei im Vault.
+- Weiter gültig: Cortex auf dem PC, Zugang von iPad/Handy erst Phase 8 (A6), hell als Standard, `CORTEX_CLAUDE_KEY`.
 
-## Noch offen (vor oder in der jeweiligen Phase klären)
+## Noch offen
 
-- **Phase 2:** Mapping der Vault-Ordner auf `type` (erst vorschlagen, auf OK warten). D2–D4: Pflichtfelder lockern
-  (`repo`, `grade`, `projects`). D10: Git-Historie für `writeNote()` außerhalb von Dropbox (`--separate-git-dir`).
-- **Phase 4:** A2 Tool Runner statt Agent SDK, A3 Modellwahl per kleiner Evaluation, A4 eigener Server-Prozess.
-- **Phase 6:** A1 Adapter in Cortex statt Manifest-PRs in den Agenten-Repos.
-- **A7:** Schutz-Hook (kein Schreiben in `.env` und den echten Vault) ist nicht eingerichtet. Nur auf ausdrückliche
-  Freigabe des Nutzers anlegen.
+1. **Gate Phase 2 mit dem echten Vault:** Der Nutzer hakt in Cortex (`/todos`) eine echte, wirklich erledigte
+   Aufgabe ab. Prüfen: Zeile in `planung/aufgaben.md` steht auf `erledigt`, `git --git-dir=.cortex-history/<…>.git log`
+   zeigt „cortex: Aufgabe erledigt: …“, nach dem nächsten Remotely-Save-Sync steht es auch am iPad.
+2. Vorschläge, die auf den Nutzer warten: M1-Anpassungen bestätigen, M7 (Global Business als `typ: kurs`), M8
+   (Bewerbung/Tagesnotizen), D3 (Note erst nach Semesterende), D4, A7 (Schutz-Hook).
+3. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
+4. PR #3 mergen, danach `phase-2` als PR nach `main`.
 
-## Nächste Schritte
+## Hinweise für die Arbeit auf diesem PC
 
-1. Cortex auf dem PC einrichten ([EINRICHTUNG-WINDOWS.md](EINRICHTUNG-WINDOWS.md)) und das Gate von Phase 0 mit dem
-   echten Vault prüfen: Zahl der Notizen, „Ohne Typ“, „Aufräumen“, Live-Änderung aus Obsidian.
-2. Phase 2 mit `/phase 2`: zuerst Vault scannen und ein Mapping vorschlagen, auf OK warten, dann `writeNote()` und die
-   Screens Projekte, Todos, Ziele, Uni, Brain-Graph auf echten Daten.
-
-## Hinweise für die Arbeit
-
-- Inhalte des echten Vaults gehören nie ins Repo, auch nicht in Screenshots oder Tests. `pnpm screens` und `pnpm e2e`
-  arbeiten auf einer Kopie des erfundenen Demo-Vaults.
-- Im Entwicklungsmodus lädt Next eine Seite beim ersten Aufruf neu. Tests wärmen deshalb auf (`e2e/warmup.ts`).
-  Lighthouse nur gegen `pnpm build` und `pnpm start` messen.
-- Die Design-Vorlage (PDF) liegt nicht im Repo. Alle Werte stehen in DESIGN.md. Für Arbeit am Look kann der Nutzer das
-  PDF in den Chat ziehen.
+- Installieren: `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver` (better-sqlite3 hat
+  das Windows-Paket schon, node-gyp würde sonst Python verlangen). pnpm genau 10.28.0.
+- `git config core.autocrlf false` ist im Repo gesetzt. Git-Autor lokal `Claude <noreply@anthropic.com>`.
+- `pnpm e2e` startet einen eigenen Dev-Server: vorher `pnpm dev` beenden und während des Laufs keine Dateien ändern.
+  Lädt der Dev-Server Seiten in einer Schleife neu, ihn neu starten.
+- Der Dev-Server hält den Vault-Dienst in `globalThis`; ändert sich dessen Schnittstelle, `SERVICE_VERSION` in
+  `apps/web/src/lib/vault.ts` erhöhen (Parser-Änderungen erkennt er über `PARSER_VERSION`).
+- Das eingebaute Browserfenster der Desktop-App zeigt im versteckten Zustand keine Einblend-Animation: zum Ansehen
+  Playwright-Screenshots nehmen.

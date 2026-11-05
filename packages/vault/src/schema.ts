@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { projectStatus } from './typemap';
 import type { ParsedNote } from './types';
+import { courseDates } from './views';
 
 const text = z.string().trim().min(1);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Datum im Format JJJJ-MM-TT');
@@ -91,7 +92,19 @@ export function noteIssues(note: ParsedNote): string[] {
   if (!isKnownType(note.type)) return issues;
 
   const fields: Record<string, Field> = NOTE_TYPES[note.type];
-  const values: Record<string, unknown> = { ...note.frontmatter, title: note.frontmatter.title ?? note.title };
+  const fm = note.frontmatter;
+  // Deutsche Feldnamen gelten wie die englischen. Titel und Datum dürfen aus dem Dateinamen kommen (D1).
+  const fileDate = /(\d{4}-\d{2}-\d{2})[^/]*\.md$/i.exec(note.path)?.[1];
+  const values: Record<string, unknown> = {
+    ...fm,
+    title: fm.title ?? fm.titel ?? note.title,
+    date: fm.date ?? fm.datum ?? fileDate,
+  };
+  // Kurstermine wie klausurdatum oder assignment_abgabe zählen als deadlines.
+  if (note.type === 'course' && isMissing(values.deadlines)) {
+    const dates = courseDates(fm);
+    if (dates.length) values.deadlines = dates.map((d) => d.date);
+  }
 
   for (const [key, field] of Object.entries(fields)) {
     const value = values[key];

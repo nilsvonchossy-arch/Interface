@@ -42,7 +42,10 @@ export function VaultEventsProvider({ children }: { children: React.ReactNode })
     });
     for (const kind of ['upsert', 'remove', 'rescan', 'error'] as const) {
       source.addEventListener(kind, (msg) => {
-        const event = JSON.parse((msg as MessageEvent<string>).data) as VaultEvent;
+        // „error“ feuert EventSource auch selbst bei Verbindungsabbruch, dann ohne Daten.
+        const data = (msg as MessageEvent<unknown>).data;
+        if (typeof data !== 'string') return;
+        const event = JSON.parse(data) as VaultEvent;
         if (event.kind === 'rescan') setStats(event.stats);
         dispatch(event);
       });

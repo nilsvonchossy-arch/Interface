@@ -33,12 +33,14 @@ export function useVaultData<T>(url: string, initial: T): { data: T; reload: () 
     if (event.kind === 'ready' ? event.reconnect : event.kind !== 'error') schedule();
   });
 
+  // Ohne Startdaten (initial === null) immer laden, sonst nur nach einem Seitenwechsel.
   const firstLoad = useIsFirstLoad();
+  const [hasInitial] = useState(initial !== null);
   useEffect(() => {
-    if (firstLoad) return;
+    if (firstLoad && hasInitial) return;
     const t = setTimeout(() => void reload(), 0);
     return () => clearTimeout(t);
-  }, [firstLoad, reload]);
+  }, [firstLoad, hasInitial, reload]);
 
   useEffect(
     () => () => {

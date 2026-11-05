@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { createVault, type Vault } from '@cortex/vault';
+import { PARSER_VERSION, createVault, type Vault } from '@cortex/vault';
 import { createHash } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -59,7 +59,7 @@ const SERVICE_VERSION = 2;
 
 export function getVault(): Promise<Vault> {
   const cfg = vaultConfig();
-  const key = `${cfg.dbPath}|${cfg.historyDir}|${SERVICE_VERSION}`;
+  const key = `${cfg.dbPath}|${cfg.historyDir}|${SERVICE_VERSION}|${PARSER_VERSION}`;
   const current = holder.__cortexVault;
   if (current?.key === key) return current.promise;
   if (current) current.promise.then((v) => v.close()).catch(() => undefined);

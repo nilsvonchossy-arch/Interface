@@ -63,12 +63,24 @@ function mapHeader(cells: string[]): Partial<Record<Column, number>> | null {
 export function firstDate(text: string): string | undefined {
   const re = /(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\.(\d{1,2})\.(\d{4})/g;
   for (const m of text.matchAll(re)) {
+    // „Nutzerauftrag vom 18.10.2026“ ist Herkunft, keine Frist.
+    if (/\b(vom|seit)\s*$/i.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;
     const [y, mo, d] = m[1] ? [m[1], m[2], m[3]] : [m[6], m[5], m[4]];
     const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const date = new Date(`${iso}T12:00:00Z`);
     if (!Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso)) return iso;
   }
   return undefined;
+}
+
+/**
+ * Frist aus einer Zelle wie „Frist und Herkunft“. Sagt der erste Teil (vor „;“), dass es keine Frist gibt,
+ * zählt ein späteres Datum nicht („Keine feste Frist; Nutzerauftrag 20.10.2026“).
+ */
+export function dueFromCell(text: string): string | undefined {
+  const head = text.split(';')[0] ?? '';
+  if (/\b(keine|ohne)\b[^;]*\b(frist|datum|termin)/i.test(head)) return undefined;
+  return firstDate(text);
 }
 
 /** Wikilinks und Markdown-Hervorhebung für die Anzeige entfernen. */
@@ -133,7 +145,7 @@ export function parseTableTasks(lines: string[], offset: number, inFence: (i: nu
     const area = map.area !== undefined ? plain(cells[map.area] ?? '') : '';
     const waiting = map.waiting !== undefined ? plain(cells[map.waiting] ?? '') : '';
     const id = map.id !== undefined ? (cells[map.id] ?? '').trim() : '';
-    const due = firstDate(dueText);
+    const due = dueFromCell(dueText);
     const projects = [...new Set([...area.matchAll(/\bP\d{3,}\b/g)].map((m) => m[0]))];
 
     tasks.push({

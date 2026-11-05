@@ -36,7 +36,10 @@ export const writeRequestSchema = z.object({
   path: relPathSchema,
   content: z.string().max(2_000_000),
   /** sha256 des Inhalts, auf dem die Änderung beruht. null = Datei darf noch nicht existieren. */
-  expected: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  expected: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullable(),
   action: z.string().trim().min(1).max(200),
 });
 export type WriteRequest = z.infer<typeof writeRequestSchema>;

@@ -21,16 +21,17 @@ export function GoalsView({ initial, goalsPath, isDemo }: { initial: Data; goals
   const { data } = useVaultData<Data>('/api/views/goals', initial);
   const { file, notes } = data;
   const sections = file
-    ? [...file.sections].sort(
-        (a, b) => SECTION_ORDER.indexOf(a.horizon ?? 'other') - SECTION_ORDER.indexOf(b.horizon ?? 'other'),
-      )
+    ? [...file.sections].sort((a, b) => SECTION_ORDER.indexOf(a.horizon ?? 'other') - SECTION_ORDER.indexOf(b.horizon ?? 'other'))
     : [];
   const filled = (file?.filled ?? 0) + notes.length;
   let index = 0;
 
   return (
     <PageScroll className="space-y-5">
-      <PageHeader title="Ziele" subtitle={filled ? `${filled} Ziele` : 'Zielbaum mit Fortschritt, verknüpften Projekten und Todos'}>
+      <PageHeader
+        title="Ziele"
+        subtitle={filled ? `${filled} Ziele` : 'Zielbaum mit Fortschritt, verknüpften Projekten und Todos'}
+      >
         {isDemo && <Chip tone="warning">Demo-Vault</Chip>}
       </PageHeader>
 
@@ -39,8 +40,8 @@ export function GoalsView({ initial, goalsPath, isDemo }: { initial: Data; goals
           <EmptyState icon={<FileText />} title="Deine Ziele-Datei ist noch leer">
             <p>
               Cortex liest <code className="font-mono text-fg-2">{file.path}</code>. Dort stehen schon die Abschnitte{' '}
-              {file.sections.map((s) => s.heading).join(', ')}. Füll sie in Obsidian aus, dann erscheinen deine Ziele hier
-              ohne Neuladen.
+              {file.sections.map((s) => s.heading).join(', ')}. Füll sie in Obsidian aus, dann erscheinen deine Ziele hier ohne
+              Neuladen.
             </p>
             <Link href={brainHref(file.path)} className="mt-3 inline-flex items-center gap-1 text-accent-fg hover:underline">
               Ziele-Datei öffnen <ArrowUpRight className="size-3" />
@@ -92,7 +93,7 @@ export function GoalsView({ initial, goalsPath, isDemo }: { initial: Data; goals
           <Card index={index++} className="justify-center">
             <CardContent className="py-5 text-xs text-fg-3">
               Aus{' '}
-              <Link href={brainHref(file.path)} className="text-accent-fg hover:underline">
+              <Link href={brainHref(file.path)} className="text-accent-fg underline underline-offset-2">
                 {file.path}
               </Link>
               . Änderungen in Obsidian erscheinen hier ohne Neuladen.

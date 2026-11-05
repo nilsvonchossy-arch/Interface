@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const base = process.argv[2] || 'http://localhost:3000';
-const pages = ['/', '/brain', '/design'];
+const pages = ['/', '/brain', '/design', '/todos', '/projekte', '/ziele', '/uni'];
 const out = path.resolve(import.meta.dirname, '../lighthouse');
 mkdirSync(out, { recursive: true });
 

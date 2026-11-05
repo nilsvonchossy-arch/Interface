@@ -52,7 +52,8 @@ export function buildProjects(notes: TypedNote[], tasks: TaskRow[]): ProjectView
     .filter((n) => n.type === 'project')
     .map((n) => {
       const fm = n.frontmatter;
-      const id = str(fm.id);
+      // ID aus dem Frontmatter, sonst vom Titelanfang („P0007 – Global Business“).
+      const id = str(fm.id) ?? /^(P\d{3,})\b/.exec(n.title)?.[1] ?? null;
       const mine = projectTasks({ path: n.path, id }, tasks);
       const open = mine.filter((t) => OPEN.has(t.status)).sort(byDue);
       const first = open[0] ?? null;

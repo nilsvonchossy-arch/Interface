@@ -17,8 +17,8 @@ export interface History {
 
 export class HistoryError extends Error {}
 
-export function createHistory(options: { gitDir: string; workTree: string; git?: string }): History {
-  const git = options.git ?? 'git';
+export function createHistory(options: { gitDir: string; workTree: string }): History {
+  // Fester Befehlsname (nicht als Variable): sonst zieht der Next-Build das ganze Projekt in die Server-Ausgabe.
   const base = [
     `--git-dir=${options.gitDir}`,
     `--work-tree=${options.workTree}`,
@@ -36,7 +36,7 @@ export function createHistory(options: { gitDir: string; workTree: string; git?:
 
   const run = (args: string[], allowCodes: number[] = [0]): Promise<{ code: number; stdout: string }> =>
     new Promise((resolve, reject) => {
-      execFile(git, [...base, ...args], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+      execFile('git', [...base, ...args], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
         const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0;
         if (err && (code === -1 || !allowCodes.includes(code))) {
           const missing = (err as NodeJS.ErrnoException).code === 'ENOENT';
@@ -53,7 +53,7 @@ export function createHistory(options: { gitDir: string; workTree: string; git?:
       if (existsSync(options.gitDir)) return;
       mkdirSync(dirname(options.gitDir), { recursive: true });
       await new Promise<void>((resolve, reject) => {
-        execFile(git, ['init', '--bare', '--quiet', options.gitDir], { windowsHide: true }, (err, _o, stderr) =>
+        execFile('git', ['init', '--bare', '--quiet', options.gitDir], { windowsHide: true }, (err, _o, stderr) =>
           err ? reject(new HistoryError(stderr.trim() || err.message)) : resolve(),
         );
       });

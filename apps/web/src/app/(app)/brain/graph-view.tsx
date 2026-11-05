@@ -53,7 +53,10 @@ function layout(data: GraphData, onlyLinked: boolean): { nodes: Node[]; edges: E
   forceSimulation(nodes)
     .force('link', forceLink<Node, Edge>(edges).distance(34).strength(0.4))
     .force('charge', forceManyBody<Node>().strength(-55).distanceMax(400))
-    .force('collide', forceCollide<Node>((n) => n.r + 2))
+    .force(
+      'collide',
+      forceCollide<Node>((n) => n.r + 2),
+    )
     .force('center', forceCenter(0, 0))
     .stop()
     .tick(300);
@@ -126,7 +129,10 @@ export function GraphView({ onSelect }: { onSelect: (path: string) => void }) {
     const surface = cssVar('--surface');
     const h = hover.current;
     const neighbours = new Set<Node>();
-    if (h) for (const e of graph.edges) if (e.source === h) neighbours.add(e.target); else if (e.target === h) neighbours.add(e.source);
+    if (h)
+      for (const e of graph.edges)
+        if (e.source === h) neighbours.add(e.target);
+        else if (e.target === h) neighbours.add(e.source);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
@@ -168,16 +174,31 @@ export function GraphView({ onSelect }: { onSelect: (path: string) => void }) {
       }
     }
 
-    // Beschriftung: wichtige Knoten immer, beim Hineinzoomen mehr, Nachbarn beim Hover.
+    // Beschriftung: Knoten mit den meisten Verbindungen zuerst, ohne Überlappung (in Bildschirm-Pixeln).
+    // Beim Hover nur der Knoten und seine Nachbarn.
     ctx.globalAlpha = 1;
     ctx.fillStyle = fg;
     ctx.font = `${12 / k}px Geist, system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    const minDegree = k > 2.2 ? 0 : k > 1.3 ? 3 : 8;
-    for (const n of graph.nodes) {
-      const show = h ? n === h || neighbours.has(n) : n.degree >= minDegree;
-      if (!show) continue;
+    const candidates = (h ? [h, ...neighbours] : [...graph.nodes]).sort((a, b) =>
+      a === h ? -1 : b === h ? 1 : b.degree - a.degree,
+    );
+    const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const limit = h ? 30 : Math.round(12 * Math.max(1, k));
+    for (const n of candidates) {
+      if (taken.length >= limit) break;
       const label = n.title.length > 38 ? `${n.title.slice(0, 36)}…` : n.title;
+      const w = ctx.measureText(label).width * k;
+      const sx = n.x! * k + x;
+      const sy = (n.y! + n.r) * k + y + 12;
+      const box = { x0: sx - w / 2 - 3, y0: sy - 11, x1: sx + w / 2 + 3, y1: sy + 3 };
+      if (taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0)) continue;
+      taken.push(box);
+      // Rand in Kartenfarbe, damit die Schrift über Punkten und Linien lesbar bleibt.
+      ctx.lineWidth = 3 / k;
+      ctx.strokeStyle = surface;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(label, n.x!, n.y! + n.r + 12 / k);
       ctx.fillText(label, n.x!, n.y! + n.r + 12 / k);
     }
   }, [graph, size]);
@@ -311,7 +332,9 @@ export function GraphView({ onSelect }: { onSelect: (path: string) => void }) {
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={graph ? `Wissensgraph: ${graph.nodes.length} Notizen, ${graph.edges.length} Verbindungen` : 'Wissensgraph lädt'}
+          aria-label={
+            graph ? `Wissensgraph: ${graph.nodes.length} Notizen, ${graph.edges.length} Verbindungen` : 'Wissensgraph lädt'
+          }
           className="absolute inset-0 size-full cursor-grab touch-none"
           style={{ width: size.w, height: size.h }}
           onPointerDown={onPointerDown}

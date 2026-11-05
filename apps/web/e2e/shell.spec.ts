@@ -32,13 +32,13 @@ test('Befehlspalette: Notiz suchen und im Brain öffnen', async ({ page }) => {
   await expect(page.getByTestId('note-detail').getByRole('heading', { level: 2 })).toHaveText('Zettelkasten');
 });
 
-test('Tastenkürzel G dann T öffnet Todos (Platzhalter mit Phase)', async ({ page }) => {
+test('Tastenkürzel G dann T öffnet Todos', async ({ page }) => {
   await page.goto('/');
   await page.locator('body').click({ position: { x: 600, y: 60 } });
   await page.keyboard.press('g');
   await page.keyboard.press('t');
   await expect(page).toHaveURL(/\/todos$/);
-  await expect(page.getByRole('heading', { name: 'Todos kommt in Phase 2' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Todos' })).toBeVisible();
 });
 
 test('KI-Dock schließt und öffnet sich, der Zustand bleibt nach dem Neuladen', async ({ page }) => {
@@ -80,7 +80,6 @@ test('Sidebar: Indikator wandert sofort beim Klick, Tooltip beim Hover', async (
 
 test('Platzhalter-Screens und 404', async ({ page }) => {
   const screens: [string, string][] = [
-    ['/projekte', 'Projekte kommt in Phase 2'],
     ['/kalender', 'Kalender kommt in Phase 3'],
     ['/agenten', 'Agenten kommt in Phase 6'],
     ['/maerkte', 'Märkte kommt in Phase 5'],

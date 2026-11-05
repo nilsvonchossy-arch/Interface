@@ -6,7 +6,9 @@ import {
   buildProjects,
   courseDates,
   dateLabel,
+  dueFromCell,
   firstDate,
+  noteIssues,
   parseGoals,
   parseNote,
   projectStatus,
@@ -104,6 +106,14 @@ describe('Aufgabentabellen (M5)', () => {
     expect(firstDate('keine Frist')).toBeUndefined();
   });
 
+  it('nimmt Herkunftsdaten nicht als Frist', () => {
+    expect(dueFromCell('Keine feste Frist; Nutzerauftrag 20.10.2026')).toBeUndefined();
+    expect(dueFromCell('Später, ohne festes Datum; Nutzerauftrag vom 18.10.2026')).toBeUndefined();
+    expect(dueFromCell('Irgendwann; Auftrag vom 18.10.2026')).toBeUndefined();
+    expect(dueFromCell('18.11.2026; Nutzerbestätigung 19.10.2026')).toBe('2026-11-18');
+    expect(dueFromCell('Vor EH2; voraussichtlich21.10.2026,13:00')).toBe('2026-10-21');
+  });
+
   it('ersetzt nur die Status-Zelle', () => {
     const line = '| A0001 | Quiz 1 bearbeiten | Statistik | offen | 22.–25.10.2026 | — |';
     expect(replaceCell(line, 3, 'erledigt')).toBe('| A0001 | Quiz 1 bearbeiten | Statistik | erledigt | 22.–25.10.2026 | — |');
@@ -114,23 +124,37 @@ describe('Aufgabentabellen (M5)', () => {
 describe('toggledLine', () => {
   it('hakt Checkboxen ab und setzt das Erledigt-Datum nur bei Tasks-Zeilen', () => {
     expect(toggledLine('- [ ] Brot kaufen', {}, true, '2026-11-05')).toBe('- [x] Brot kaufen');
-    expect(toggledLine('  - [ ] Abgabe 📅 2026-11-10', {}, true, '2026-11-05')).toBe('  - [x] Abgabe 📅 2026-11-10 ✅ 2026-11-05');
+    expect(toggledLine('  - [ ] Abgabe 📅 2026-11-10', {}, true, '2026-11-05')).toBe(
+      '  - [x] Abgabe 📅 2026-11-10 ✅ 2026-11-05',
+    );
     expect(toggledLine('- [x] Abgabe 📅 2026-11-10 ✅ 2026-11-05', {}, false, '2026-11-06')).toBe('- [ ] Abgabe 📅 2026-11-10');
   });
 
   it('setzt in Tabellen den Status', () => {
     const line = '| A0002 | Bericht | Garten | in_arbeit (Entwurf) | — |';
-    expect(toggledLine(line, { source: 'table', statusCol: 3 }, true, '2026-11-05')).toBe('| A0002 | Bericht | Garten | erledigt | — |');
+    expect(toggledLine(line, { source: 'table', statusCol: 3 }, true, '2026-11-05')).toBe(
+      '| A0002 | Bericht | Garten | erledigt | — |',
+    );
     expect(toggledLine(line, { source: 'table', statusCol: 3 }, false, '2026-11-05', 'in_arbeit (Entwurf)')).toBe(line);
   });
 });
 
 describe('Ziele-Datei (M3)', () => {
   it('ignoriert leere Vorlagen', () => {
-    const empty = '# Ziele\n\n## Vision (10 Jahre)\n-\n\n## Dieses Quartal\n| Ziel | Messbar woran | Deadline |\n|---|---|---|\n| | | |\n\n## Bereiche\nStudium · Sport';
+    const empty =
+      '# Ziele\n\n## Vision (10 Jahre)\n-\n\n## Dieses Quartal\n| Ziel | Messbar woran | Deadline |\n|---|---|---|\n| | | |\n\n## Bereiche\nStudium · Sport';
     const g = parseGoals('me/ziele.md', empty);
     expect(g.filled).toBe(0);
     expect(g.sections.map((s) => s.horizon)).toEqual(['vision', 'quarter']);
+  });
+
+  it('nimmt Fließtext unter einer Ziel-Überschrift', () => {
+    const g = parseGoals(
+      'me/ziele.md',
+      '## Dieses Jahr\n-\n\n## Bestätigtes Laufziel – 01.10.2026\n\nEinmal **10 km** laufen, siehe [[planung/Laufplan]].\n\nZweiter Absatz.\n\n## Bereiche\nSport · Lernen',
+    );
+    expect(g.filled).toBe(1);
+    expect(g.sections.find((s) => s.horizon === null)?.items).toEqual([{ text: 'Einmal 10 km laufen, siehe Laufplan.' }]);
   });
 
   it('liest Listen und Tabellen', () => {
@@ -139,7 +163,10 @@ describe('Ziele-Datei (M3)', () => {
     const g = parseGoals('me/ziele.md', body);
     expect(g.filled).toBe(3);
     expect(g.sections[0]?.items.map((i) => i.text)).toEqual(['Halbmarathon unter 2 Stunden', 'Englisch C1']);
-    expect(g.sections[1]?.items[0]).toEqual({ text: 'Praktikum finden', details: { 'Messbar woran': 'Zusage', Deadline: '2026-12-31' } });
+    expect(g.sections[1]?.items[0]).toEqual({
+      text: 'Praktikum finden',
+      details: { 'Messbar woran': 'Zusage', Deadline: '2026-12-31' },
+    });
   });
 });
 
@@ -163,11 +190,45 @@ describe('Sichten', () => {
       row({ path: 'planung/aufgaben.md', text: 'Anderes Projekt', line: 11, projects: ['P0009'] }),
     ];
     const [p] = buildProjects(
-      [{ ...summary, path: 'projekte/garten.md', title: 'Garten', type: 'project', kind: 'projekt', frontmatter: { id: 'P0002', status: 'aktiv' } }],
+      [
+        {
+          ...summary,
+          path: 'projekte/garten.md',
+          title: 'Garten',
+          type: 'project',
+          kind: 'projekt',
+          frontmatter: { id: 'P0002', status: 'aktiv' },
+        },
+      ],
       tasks,
     );
     expect(p).toMatchObject({ status: 'active', id: 'P0002', openTasks: 3, doneTasks: 1, due: '2026-11-10' });
     expect(p?.next?.text).toBe('Zuerst');
+    // ID notfalls vom Titelanfang
+    const [q] = buildProjects(
+      [
+        {
+          ...summary,
+          path: 'p.md',
+          title: 'P0009 – Anderes',
+          type: 'project',
+          kind: 'projekt',
+          frontmatter: { status: 'geplant' },
+        },
+      ],
+      tasks,
+    );
+    expect(q).toMatchObject({ id: 'P0009', status: 'idea', openTasks: 1 });
+  });
+
+  it('nimmt datum: und Dateinamen als Datum, Kurstermine als deadlines', () => {
+    expect(noteIssues(parseNote('planung/tage/2026-10-24.md', '---\ntyp: tag\n---\nText'))).toEqual(['top3 fehlt']);
+    expect(noteIssues(parseNote('tag.md', '---\ntyp: tag\ndatum: 2026-10-24\ntop3: [a]\n---\n'))).toEqual([]);
+    const course = parseNote(
+      'k.md',
+      '---\ntype: kursuebersicht\nsemester: WS\nects: 4\ngrade: 1\nklausurdatum: 2026-11-25\n---\n',
+    );
+    expect(noteIssues(course)).toEqual([]);
   });
 
   it('liest Kurstermine aus dem Frontmatter', () => {
@@ -180,7 +241,16 @@ describe('Sichten', () => {
     ]);
     expect(dateLabel('zwischenklausur_datum')).toBe('Zwischenklausur');
     const [c] = buildCourses(
-      [{ ...summary, path: 'k.md', title: 'Statistik', type: 'course', kind: null, frontmatter: { semester: 'WS 2026', ects: 4, lv_nummer: '1234' } }],
+      [
+        {
+          ...summary,
+          path: 'k.md',
+          title: 'Statistik',
+          type: 'course',
+          kind: null,
+          frontmatter: { semester: 'WS 2026', ects: 4, lv_nummer: '1234' },
+        },
+      ],
       [],
     );
     expect(c).toMatchObject({ semester: 'WS 2026', ects: 4, code: '1234', grade: null });

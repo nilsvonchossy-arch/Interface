@@ -99,6 +99,13 @@ function DueLabel({ due }: { due: string }) {
   );
 }
 
+/** „P0003 – AI lernen“ → „AI lernen“, wenn die ID ohnehin als Badge daneben steht. */
+function shortTitle(p: ProjectView): string {
+  if (!p.id) return p.title;
+  const rest = p.title.replace(new RegExp(`^${p.id}\\s*[–—:-]\\s*`), '');
+  return rest || p.title;
+}
+
 function ProjectTile({ project: p }: { project: ProjectView }) {
   return (
     <Link
@@ -107,7 +114,7 @@ function ProjectTile({ project: p }: { project: ProjectView }) {
       className="block rounded-tile bg-surface-2 px-4 py-3 transition-[background-color,scale] duration-150 hover:bg-line active:scale-[0.99]"
     >
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm leading-snug font-medium">{p.title}</p>
+        <p className="min-w-0 flex-1 text-sm leading-snug font-medium">{shortTitle(p)}</p>
         {p.id && <Badge className="shrink-0">{p.id}</Badge>}
       </div>
       {p.next ? (
@@ -160,7 +167,7 @@ function ProjectTable({ projects }: { projects: ProjectView[] }) {
           <TableRow key={p.path}>
             <TableCell className="max-w-[18rem]">
               <Link href={brainHref(p.path)} className="font-medium hover:text-accent-fg">
-                {p.title}
+                {shortTitle(p)}
               </Link>
               {p.id && <span className="ml-2 font-mono text-[11px] text-fg-3">{p.id}</span>}
             </TableCell>

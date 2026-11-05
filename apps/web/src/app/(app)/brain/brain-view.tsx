@@ -199,77 +199,77 @@ export function BrainView({ initialNotes, initialSelected, initialView, isDemo }
           />
         </Card>
       ) : (
-      <div className="flex min-h-0 flex-1 gap-5">
-        <Card
-          index={0}
-          aria-label="Notizen"
-          className={cn(
-            '@container min-h-0 w-full overflow-hidden md:w-[380px] md:shrink-0 xl:w-[420px]',
-            selected && 'hidden md:flex',
-          )}
-        >
-          <div className="reveal-in-card space-y-3 px-4 pt-4 pb-3" style={{ '--j': 0 } as React.CSSProperties}>
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
-              <Input
-                ref={searchRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Im Vault suchen …"
-                aria-label="Im Vault suchen"
-                className="pr-14 pl-10 text-ui"
+        <div className="flex min-h-0 flex-1 gap-5">
+          <Card
+            index={0}
+            aria-label="Notizen"
+            className={cn(
+              '@container min-h-0 w-full overflow-hidden md:w-[380px] md:shrink-0 xl:w-[420px]',
+              selected && 'hidden md:flex',
+            )}
+          >
+            <div className="reveal-in-card space-y-3 px-4 pt-4 pb-3" style={{ '--j': 0 } as React.CSSProperties}>
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+                <Input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Im Vault suchen …"
+                  aria-label="Im Vault suchen"
+                  className="pr-14 pl-10 text-ui"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-fg-3 hover:text-fg"
+                    aria-label="Suche leeren"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                ) : (
+                  <kbd className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 rounded-md border border-line-strong px-1.5 text-[10px] text-fg-3">
+                    /
+                  </kbd>
+                )}
+              </div>
+              <PillTabs
+                label="Nach Typ filtern"
+                options={filterOptions}
+                value={filter ?? ALL}
+                onChange={(v) => setFilter(v === ALL ? null : v)}
               />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-fg-3 hover:text-fg"
-                  aria-label="Suche leeren"
-                >
-                  <X className="size-3.5" />
-                </button>
+            </div>
+            <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 1 } as React.CSSProperties}>
+              <NoteList
+                notes={visible}
+                selected={selected}
+                onSelect={setSelected}
+                flash={flash}
+                searching={searchHits !== null}
+                emptyText={searchHits ? `Keine Treffer für „${query.trim()}“` : 'Keine Notizen in dieser Auswahl'}
+              />
+            </div>
+          </Card>
+
+          <Card
+            index={1}
+            aria-label="Notiz"
+            className={cn('min-h-0 min-w-0 flex-1 overflow-hidden', !selected && 'hidden md:flex')}
+          >
+            <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 0 } as React.CSSProperties}>
+              {selected ? (
+                <NoteDetailPanel path={selected} revision={revision} onOpen={setSelected} onClose={() => setSelected(null)} />
               ) : (
-                <kbd className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 rounded-md border border-line-strong px-1.5 text-[10px] text-fg-3">
-                  /
-                </kbd>
+                <EmptyState icon={<BrainCircuit />} title="Wähle links eine Notiz" className="h-full">
+                  {notes.length} Notizen im Index{counts.cleanup ? `, ${counts.cleanup} davon unvollständig („Aufräumen“)` : ''}.
+                  Änderungen in Obsidian erscheinen hier ohne Neuladen.
+                </EmptyState>
               )}
             </div>
-            <PillTabs
-              label="Nach Typ filtern"
-              options={filterOptions}
-              value={filter ?? ALL}
-              onChange={(v) => setFilter(v === ALL ? null : v)}
-            />
-          </div>
-          <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 1 } as React.CSSProperties}>
-            <NoteList
-              notes={visible}
-              selected={selected}
-              onSelect={setSelected}
-              flash={flash}
-              searching={searchHits !== null}
-              emptyText={searchHits ? `Keine Treffer für „${query.trim()}“` : 'Keine Notizen in dieser Auswahl'}
-            />
-          </div>
-        </Card>
-
-        <Card
-          index={1}
-          aria-label="Notiz"
-          className={cn('min-h-0 min-w-0 flex-1 overflow-hidden', !selected && 'hidden md:flex')}
-        >
-          <div className="reveal-in-card flex min-h-0 flex-1 flex-col" style={{ '--j': 0 } as React.CSSProperties}>
-            {selected ? (
-              <NoteDetailPanel path={selected} revision={revision} onOpen={setSelected} onClose={() => setSelected(null)} />
-            ) : (
-              <EmptyState icon={<BrainCircuit />} title="Wähle links eine Notiz" className="h-full">
-                {notes.length} Notizen im Index{counts.cleanup ? `, ${counts.cleanup} davon unvollständig („Aufräumen“)` : ''}.
-                Änderungen in Obsidian erscheinen hier ohne Neuladen.
-              </EmptyState>
-            )}
-          </div>
-        </Card>
-      </div>
+          </Card>
+        </div>
       )}
     </div>
   );

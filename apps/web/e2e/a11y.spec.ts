@@ -5,7 +5,7 @@ import { warmUp } from './warmup';
 // axe-Prüfung (WCAG 2.1 AA) für die wichtigsten Seiten, hell und dunkel.
 // Fehler der Stufen „serious“ und „critical“ lassen den Test scheitern.
 
-const PAGES = ['/', '/brain', '/design', '/todos'];
+const PAGES = ['/', '/brain', '/brain?ansicht=graph', '/design', '/todos', '/projekte', '/ziele', '/uni'];
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);

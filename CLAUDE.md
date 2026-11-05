@@ -11,7 +11,9 @@ der Plan.
   Platzhalter, Befehlspalette, Heute-Screen mit Beispieldaten, Platzhalter für die übrigen Screens.
 - Look und Bewegung nach der Design-Vorlage „Dashboard V18“: helle Oberfläche, Pill-Sidebar mit gleitendem
   Indikator, Seitenwechsel mit Blur-to-Sharp, Intro beim ersten Laden. Alles in [docs/DESIGN.md](docs/DESIGN.md).
-- Nächste Phase: 2 (Vault-Module), lokal auf dem Windows-PC mit dem echten Vault. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen:** Stand, Entscheidungen, offene Punkte, nächste Schritte.
+- Phase 2 (Vault-Module, Branch `phase-2`): eigene Typwerte des Vaults (`typ:`), Aufgabentabellen, Ziele-Datei,
+  Screens Projekte, Todos, Ziele, Uni, Brain-Graph, Abhaken über `writeNote()` mit Git-Historie. Gate mit dem
+  echten Vault noch offen. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -25,9 +27,12 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 
 ## Aufbau
 
-- `packages/vault`: liest den Vault. `parse.ts` (Frontmatter, Titel, Tags, Links, Aufgaben), `tasks.ts`
-  (Obsidian Tasks und Dataview), `schema.ts` (Pflichtfelder je Typ mit Zod, Liste „Aufräumen“), `ignore.ts`
-  (`.cortexignore`), `indexer.ts` (SQLite mit FTS5), `vault.ts` (Scan, chokidar-Watcher, Ereignisse).
+- `packages/vault`: `parse.ts` (Frontmatter, Titel, Tags inkl. `bereich`, Links, Aufgaben), `typemap.ts`
+  (`type:`/`typ:` → Cortex-Typ, deutsche Status), `tasks.ts` (Obsidian Tasks und Dataview), `table-tasks.ts`
+  (Aufgaben aus Markdown-Tabellen), `goals.ts` (Ziele-Datei), `views.ts` (Projekte, Kurse, Ziele),
+  `schema.ts` (Pflichtfelder je Typ mit Zod, „Aufräumen“), `ignore.ts` (`.cortexignore`), `indexer.ts`
+  (SQLite mit FTS5, Graph), `write.ts` (`writeNote()`, Abhaken), `history.ts` (Git außerhalb des Vaults),
+  `vault.ts` (Scan, chokidar-Watcher, Ereignisse, Sichten).
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
   - Design System: Tokens und Choreografie-Klassen in `src/app/globals.css`, Zeitwerte in `src/design/motion.ts`,
     Komponenten in `src/components/ui/` (Card mit `index`, Stat, Bars, Donut, CountUp, PillTabs, WeekStrip, Tip,
@@ -35,20 +40,26 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   - App-Shell: `src/components/shell/` (Pill-Sidebar, KI-Dock, Befehlspalette, Handy-Leiste, Tastenkürzel,
     Seitenwechsel in `app-shell.tsx` und `use-navigation.ts`). UI-Zustand in Zustand (`src/lib/ui-store.tsx`),
     Startwerte aus Cookies. Eine SSE-Verbindung für die ganze App (`src/lib/vault-events.tsx`).
-  - Screens unter `src/app/(app)/`: Heute (`page.tsx`, Beispieldaten aus `src/mocks/heute.ts`), `brain/`,
-    `design/`, Platzhalter über `[screen]/` mit den Angaben aus `components/shell/nav.ts`.
-  - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess. API: `/api/notes` (Liste, `?q=` Suche),
-    `/api/notes/[...path]`, `/api/tasks`, `/api/events` (SSE).
+  - Screens unter `src/app/(app)/`: Heute (`page.tsx`, Beispieldaten aus `src/mocks/heute.ts`), `brain/` (Liste
+    und Graph, `graph-view.tsx` mit d3-force, erst bei Bedarf geladen), `projekte/`, `todos/`, `ziele/`, `uni/`,
+    `design/`, Platzhalter für spätere Phasen über `[screen]/` mit den Angaben aus `components/shell/nav.ts`.
+    Screens halten ihre Daten mit `src/lib/use-vault-data.ts` live (lädt bei jedem Vault-Ereignis nach).
+  - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
+    `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]`, `/api/tasks` (GET; POST
+    hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/events` (SSE).
   - Tests in `apps/web/e2e/` (Playwright, axe). Screenshots über das Projekt `screens`.
 - `demo-vault/`: frei erfundene Daten. Gilt, wenn `VAULT_PATH` fehlt.
-- Index liegt in `.cortex/` (gitignored, nie im Vault, jederzeit löschbar).
+- Index liegt in `.cortex/` (gitignored, nie im Vault, jederzeit löschbar). Git-Historie der Schreibvorgänge in
+  `.cortex-history/` (gitignored, nie im Vault, **nicht löschen**).
 
 ## Regeln
 
 - Auf Deutsch antworten, Code-Kommentare auf Deutsch.
 - TypeScript strict, Zod an jeder Grenze (API, Tools, Vault-Schreiben).
-- Der Vault ist die Wahrheit: nie direkt in Dateien schreiben, nur über `writeNote()` (ab Phase 2). Bis
-  dahin liest Cortex nur.
+- Der Vault ist die Wahrheit: nie direkt in Dateien schreiben, nur über `writeNote()` (Zod, Konfliktschutz per
+  Hash, atomar, Commit `cortex: …`). Der echte Vault folgt eigenen Regeln (`CLAUDE.md` im Vault): `typ:` statt
+  `type:`, Aufgaben in `planung/aufgaben.md`, Ziele in `me/ziele.md`, `me/privat/` nie einlesen. Cortex
+  übersetzt, statt den Vault umzuschreiben.
 - Ändert sich die Parser-Logik, `PARSER_VERSION` in `parse.ts` erhöhen; ändert sich das Tabellenschema,
   `SCHEMA_VERSION` in `indexer.ts`. Der Index baut sich dann selbst neu auf.
 - Keine Secrets im Client oder im Vault. Der Claude-Schlüssel heißt `CORTEX_CLAUDE_KEY` und wird explizit an
@@ -65,6 +76,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
 - Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.
+- `pnpm typecheck` (ruft `next typegen`) nicht parallel zu `pnpm dev`: danach lud der Dev-Server jede Seite in
+  einer Schleife neu. Bei Schleifen den Dev-Server neu starten. `pnpm e2e` startet einen eigenen Server, vorher
+  `pnpm dev` beenden.
 
 ## Definition of Done
 
@@ -73,6 +87,7 @@ Lighthouse ab 90.
 
 ## Versionen
 
-Node ≥ 22.22 (chokidar 6), pnpm 10, TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
+Node ≥ 22.22 (chokidar 6; auf dem PC läuft 26), pnpm 10.28 (`packageManager`), TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
 ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63,
-cmdk 1, next-themes, Zustand 5, Prettier 3. Keine Animationsbibliothek: Bewegung läuft über CSS.
+cmdk 1, next-themes, Zustand 5, Prettier 3, d3-force 3 (nur Graph, nachgeladen). Keine Animationsbibliothek:
+Bewegung läuft über CSS.

@@ -329,7 +329,13 @@ export class VaultIndex {
       degree.set(to, (degree.get(to) ?? 0) + 1);
     }
     return {
-      nodes: notes.map((n) => ({ path: n.path, title: n.title, type: n.type, folder: n.folder, degree: degree.get(n.path) ?? 0 })),
+      nodes: notes.map((n) => ({
+        path: n.path,
+        title: n.title,
+        type: n.type,
+        folder: n.folder,
+        degree: degree.get(n.path) ?? 0,
+      })),
       edges,
     };
   }

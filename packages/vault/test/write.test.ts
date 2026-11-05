@@ -32,7 +32,9 @@ async function setup(files: Record<string, string>): Promise<{ vault: Vault; vau
 }
 
 const gitLog = (gitDir: string) =>
-  execFileSync('git', [`--git-dir=${gitDir}`, 'log', '--format=%s'], { encoding: 'utf8' }).trim().split('\n');
+  execFileSync('git', [`--git-dir=${gitDir}`, 'log', '--format=%s'], { encoding: 'utf8' })
+    .trim()
+    .split('\n');
 
 describe('updateTask', () => {
   it('hakt eine Tabellen-Aufgabe ab und committet vorher und nachher', async () => {
@@ -45,7 +47,10 @@ describe('updateTask', () => {
     expect(content).toContain('| A0002 | Bericht | Garten; P0002 | in_arbeit | — |');
     expect(res.task?.status).toBe('done');
     expect(res.previousStatusText).toBe('offen');
-    expect(gitLog(gitDir)).toEqual(['cortex: Aufgabe erledigt: A0001 Quiz bearbeiten', 'cortex: Stand vor Änderung (planung/aufgaben.md)']);
+    expect(gitLog(gitDir)).toEqual([
+      'cortex: Aufgabe erledigt: A0001 Quiz bearbeiten',
+      'cortex: Stand vor Änderung (planung/aufgaben.md)',
+    ]);
     // Index ist sofort aktuell, ohne Watcher
     expect(vault.tasks().some((t) => t.id === 'A0001')).toBe(false);
     // Im Vault entsteht weder .git noch eine Temp-Datei

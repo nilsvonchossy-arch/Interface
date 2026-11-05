@@ -10,14 +10,12 @@ import { resolveType } from './typemap';
 import type { Frontmatter, ParsedNote, Task } from './types';
 
 /** Bei geänderter Parser-Logik erhöhen: Der Index liest dann alle Notizen neu ein. */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 /** `bereich: [studium, global_business]` zählt wie Tags; Leerzeichen werden zu Unterstrichen. */
 function areaTags(value: unknown): string[] {
   const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
-  return frontmatterTags(
-    items.filter((v): v is string => typeof v === 'string').map((v) => v.trim().replace(/\s+/g, '_')),
-  );
+  return frontmatterTags(items.filter((v): v is string => typeof v === 'string').map((v) => v.trim().replace(/\s+/g, '_')));
 }
 
 const FENCE = /^\s*(```|~~~)/;
@@ -98,11 +96,7 @@ export function parseNote(path: string, rawContent: string): ParsedNote {
   const { type, kind } = resolveType(data);
   const fmTitle = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : undefined;
 
-  const tags = uniqueTags([
-    ...frontmatterTags(data.tags ?? data.tag),
-    ...areaTags(data.bereich),
-    ...extractInlineTags(prose),
-  ]);
+  const tags = uniqueTags([...frontmatterTags(data.tags ?? data.tag), ...areaTags(data.bereich), ...extractInlineTags(prose)]);
   const links = [...frontmatterLinks(data), ...extractLinks(prose, 'body')];
   const words = (body.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) ?? []).length;
 
