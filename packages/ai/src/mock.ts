@@ -1,0 +1,108 @@
+// Gespielte KI für Tests und Demos (CORTEX_AI=mock): erkennt ein paar Fragen an Stichwörtern und ruft dieselben
+// Werkzeuge auf wie Claude. So laufen Werkzeuge, Vorschläge, Chips und Streaming ohne Schlüssel und ohne Kosten.
+
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
+import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import { type ChatResult, withChips } from './chat';
+import { TOOL_LABELS } from './tools';
+import type { ChatEvent } from './types';
+
+export const MOCK_MODEL = 'mock';
+
+interface MockOptions {
+  history: BetaMessageParam[];
+  userText: string;
+  tools: BetaRunnableTool[];
+  emit: (event: ChatEvent) => void;
+  today: string;
+}
+
+function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+const DAY = new Intl.DateTimeFormat('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+const noteName = (p: string) => p.replace(/\.md$/, '').split('/').pop() ?? p;
+const dayLabel = (iso: string) => DAY.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+
+export async function runMockChat(opts: MockOptions): Promise<ChatResult> {
+  const { emit, today } = opts;
+  const done = new Set<string>();
+  const tools = new Map(withChips(opts.tools, emit, done).map((t) => [t.name, t]));
+  let n = 0;
+
+  const call = async (name: string, input: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const tool = tools.get(name);
+    if (!tool) throw new Error(`Werkzeug ${name} fehlt`);
+    const id = `mock-${++n}`;
+    emit({ type: 'tool', id, name, label: TOOL_LABELS[name] ?? name, status: 'running' });
+    const toolUse = { id, name, input, type: 'tool_use' as const, caller: { type: 'direct' as const } };
+    const out = await tool.run(tool.parse(input), { toolUse, toolUseBlock: toolUse } as never);
+    return JSON.parse(typeof out === 'string' ? out : '{}') as Record<string, unknown>;
+  };
+
+  const q = opts.userText.toLowerCase();
+  let text: string;
+
+  const taskId = /\b(A\d{3,})\b/i.exec(opts.userText)?.[1]?.toUpperCase();
+  if (taskId && /hak|erledigt/.test(q)) {
+    const res = await call('complete_task', { id: taskId });
+    text = res.error
+      ? `Das ging nicht: ${String(res.error)}`
+      : `Ich habe das Abhaken von ${String(res.task)} vorbereitet. Bestätige es unten, dann trage ich es ein.`;
+  } else if (/neue aufgabe:/.test(q)) {
+    const task = opts.userText.split(/neue aufgabe:/i)[1]?.trim() ?? '';
+    const res = await call('create_task', { text: task });
+    text = res.error ? `Das ging nicht: ${String(res.error)}` : `Die Aufgabe „${task}“ liegt zur Bestätigung bereit.`;
+  } else if (/^merk dir|^notiz:/.test(q)) {
+    const body = opts.userText.replace(/^(merk dir|notiz:)\s*/i, '').trim();
+    const res = await call('add_inbox_note', { title: body.split(/[.!?]/)[0]?.slice(0, 60) || 'Notiz', text: body });
+    text = res.error ? `Das ging nicht: ${String(res.error)}` : `Notiert in [[${String(res.note)}|Inbox]].`;
+  } else if (/woche|steht .* an/.test(q)) {
+    const events = (await call('list_events', { from: today, to: addDays(today, 7) })).events as {
+      title: string;
+      date?: string;
+      start?: string;
+      note?: string;
+    }[];
+    const tasks = (await call('list_tasks', { due_before: addDays(today, 6) })).tasks as {
+      id?: string;
+      text: string;
+      due?: string;
+      note: string;
+    }[];
+    const lines = [
+      ...events
+        .slice(0, 8)
+        .map((e) => `- ${dayLabel(e.date ?? e.start ?? today)}: ${e.title}${e.start ? ` (${e.start.slice(11)} Uhr)` : ''}`),
+      ...tasks
+        .slice(0, 8)
+        .map(
+          (t) => `- ${t.due ? `${dayLabel(t.due)}: ` : ''}${t.id ? `${t.id} ` : ''}${t.text} ([[${t.note}|${noteName(t.note)}]])`,
+        ),
+    ];
+    text = lines.length
+      ? `Diese Woche steht an:\n\n${lines.join('\n')}`
+      : 'Diese Woche steht nichts im Kalender und keine Frist an.';
+  } else {
+    const hits = (await call('search_notes', { query: opts.userText.slice(0, 100), limit: 3 })).hits as {
+      path: string;
+      title: string;
+    }[];
+    text = hits.length
+      ? `Dazu habe ich gefunden: ${hits.map((h) => `[[${h.path}|${h.title}]]`).join(', ')}.`
+      : 'Dazu habe ich im Vault nichts gefunden.';
+  }
+
+  // Wortweise ausgeben wie beim echten Streaming
+  for (const part of text.match(/\S+\s*/g) ?? []) emit({ type: 'text', delta: part });
+
+  return {
+    messages: [...opts.history, { role: 'user', content: opts.userText }, { role: 'assistant', content: text }],
+    text,
+    stopReason: 'end_turn',
+    usage: { input: 0, output: 0, cacheRead: 0 },
+  };
+}

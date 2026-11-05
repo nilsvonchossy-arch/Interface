@@ -52,6 +52,8 @@ export default defineConfig({
       CORTEX_DIST_DIR: '.next-e2e',
       // Erfundene GitHub-Daten statt echter API-Aufrufe.
       CORTEX_GITHUB: 'mock',
+      // Gespielte KI statt Claude: kein Schlüssel, keine Kosten, feste Antworten über die echten Werkzeuge.
+      CORTEX_AI: 'mock',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

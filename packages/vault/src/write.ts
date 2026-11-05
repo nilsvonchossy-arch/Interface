@@ -12,7 +12,7 @@ import type { IgnoreMatcher } from './ignore';
 import { parseNote } from './parse';
 import { noteIssues } from './schema';
 import { frontmatterSetSchema, setFrontmatter } from './frontmatter';
-import { replaceCell } from './table-tasks';
+import { appendTaskRow, replaceCell } from './table-tasks';
 
 export type WriteErrorCode = 'invalid_path' | 'not_found' | 'conflict' | 'invalid_content' | 'history' | 'io';
 
@@ -262,4 +262,32 @@ export async function updateFrontmatter(writer: Writer, input: FrontmatterUpdate
     .map(([k, v]) => `${k}=${String(v)}`)
     .join(', ');
   return writer.writeNote({ path: req.path, content, expected: file.hash, action: `Frontmatter: ${summary}`.slice(0, 200) });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Neue Aufgabe in der Aufgabentabelle
+
+export const taskCreateSchema = z.object({
+  /** Notiz mit der Aufgabentabelle, z. B. planung/aufgaben.md */
+  path: relPathSchema,
+  text: z.string().trim().min(2).max(300),
+  area: z.string().trim().max(120).optional(),
+  /** Frist als Text, wie in der Tabelle üblich (z. B. „14.11.2026“) */
+  dueText: z.string().trim().max(200).optional(),
+});
+export type TaskCreate = z.infer<typeof taskCreateSchema>;
+
+export async function createTableTask(writer: Writer, input: TaskCreate) {
+  const req = taskCreateSchema.parse(input);
+  const file = await writer.read(req.path);
+  if (!file) throw new WriteError('not_found', 'Die Aufgabenliste gibt es nicht');
+  const next = appendTaskRow(file.content, req);
+  if (!next) throw new WriteError('invalid_content', 'In dieser Notiz gibt es keine Aufgabentabelle mit ID-Spalte');
+  const result = await writer.writeNote({
+    path: req.path,
+    content: next.content,
+    expected: file.hash,
+    action: `Aufgabe angelegt: ${next.id} ${req.text}`.slice(0, 200),
+  });
+  return { ...result, id: next.id };
 }

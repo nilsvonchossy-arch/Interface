@@ -1,7 +1,7 @@
 export { createVault, type Vault, type VaultOptions } from './vault';
 export { PARSER_VERSION, parseNote, toJsonValue } from './parse';
 export { parseTaskLine, statusFromMarker } from './tasks';
-export { dueFromCell, firstDate, parseTableTasks, replaceCell, splitRow } from './table-tasks';
+export { appendTaskRow, dueFromCell, firstDate, parseTableTasks, replaceCell, splitRow } from './table-tasks';
 export { extractLinks, frontmatterLinks, linkKey } from './links';
 export { extractInlineTags, frontmatterTags } from './tags';
 export { NOTE_TYPES, isKnownType, noteIssues, type NoteType } from './schema';
@@ -31,6 +31,7 @@ export { frontmatterSetSchema, setFrontmatter, yamlScalar, type FrontmatterSet }
 export {
   WriteError,
   frontmatterUpdateSchema,
+  taskCreateSchema,
   relPathSchema,
   sha256,
   taskUpdateSchema,
@@ -38,6 +39,7 @@ export {
   toggledLine,
   writeRequestSchema,
   type FrontmatterUpdate,
+  type TaskCreate,
   type TaskUpdate,
   type WriteErrorCode,
   type WriteRequest,

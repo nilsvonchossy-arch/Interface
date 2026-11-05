@@ -137,3 +137,46 @@ test('Screenshots Phase 3', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Phase 4 (gespielte KI, CORTEX_AI=mock): KI-Dock mit Antwort, Werkzeug-Chips und Bestätigungs-Chip.
+test('Screenshots Phase 4', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-4');
+  mkdirSync(out, { recursive: true });
+  await warmUp(browser, ['/']);
+
+  // Ein Gespräch anlegen, das alle Screenshots zeigen (der Dock lädt das letzte Gespräch).
+  const setup = await browser.newPage({ baseURL: base, viewport: DESKTOP.viewport });
+  await setup.goto('/');
+  const dock = setup.getByTestId('ki-dock');
+  await setup.getByTestId('chat-log').and(setup.locator('[data-loaded="true"]')).waitFor();
+  const fresh = dock.getByRole('button', { name: 'Neues Gespräch' });
+  if (await fresh.isVisible()) await fresh.click();
+  for (const q of ['Was steht diese Woche an?', 'Neue Aufgabe: Gießkanne für das Hochbeet kaufen']) {
+    await dock.getByLabel('Frage an Cortex').fill(q);
+    await dock.getByLabel('Frage an Cortex').press('Enter');
+    await dock.getByRole('button', { name: 'Senden' }).waitFor();
+  }
+  await setup.close();
+
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [device, opts] of [
+      ['desktop', DESKTOP],
+      ['handy', MOBILE],
+    ] as const) {
+      const context = await browser.newContext({ ...opts, baseURL: base });
+      await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.locator('#inhalt').waitFor();
+      await page.waitForTimeout(2200);
+      if (device === 'handy') {
+        await page.locator('nav[aria-label="Navigation"]').getByRole('button', { name: 'KI fragen' }).click();
+        await page.waitForTimeout(800);
+      }
+      await page.screenshot({ path: path.join(out, `ki-dock-${theme}-${device}.png`) });
+      await context.close();
+    }
+  }
+});

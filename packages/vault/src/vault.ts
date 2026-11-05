@@ -22,10 +22,12 @@ import { noteIssues } from './schema';
 import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
 import { buildCourses, buildGoalNotes, buildProjects, type CourseView, type GoalNoteView, type ProjectView } from './views';
 import {
+  createTableTask,
   createWriter,
   updateFrontmatter,
   updateTask,
   type FrontmatterUpdate,
+  type TaskCreate,
   type TaskUpdate,
   type WriteRequest,
   type WriteResult,
@@ -73,6 +75,10 @@ export interface Vault {
   updateTask(update: TaskUpdate): ReturnType<typeof updateTask>;
   /** Setzt einzelne Frontmatter-Felder, ohne den Rest der Notiz umzuformatieren. */
   updateFrontmatter(update: FrontmatterUpdate): Promise<WriteResult>;
+  /** Neue Zeile in der Aufgabentabelle (nächste freie ID, Status offen). */
+  createTask(task: TaskCreate): Promise<WriteResult & { id: string }>;
+  /** Pfad der Aufgabentabelle des Vaults (typ: aufgabenregister), falls vorhanden. */
+  taskRegisterPath(): string | null;
   /** Letzte Commits der Cortex-Historie. */
   history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
@@ -354,6 +360,8 @@ export function createVault(options: VaultOptions): Vault {
     writeNote: async (req) => afterWrite(await needWriter().writer.writeNote(req)),
     updateTask: async (update) => afterWrite(await updateTask(needWriter().writer, update, timeZone)),
     updateFrontmatter: async (update) => afterWrite(await updateFrontmatter(needWriter().writer, update)),
+    createTask: async (task) => afterWrite(await createTableTask(needWriter().writer, task)),
+    taskRegisterPath: () => index.list().find((n) => n.kind === 'aufgabenregister')?.path ?? null,
     history: (limit) => needWriter().history.log(limit),
     subscribe(listener) {
       listeners.add(listener);
