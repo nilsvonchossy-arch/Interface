@@ -153,14 +153,18 @@ describe('extractLinks', () => {
 
 describe('noteIssues', () => {
   it('meldet fehlende und ungültige Pflichtfelder', () => {
-    const note = parseNote('Projekte/X.md', '---\ntype: project\nstatus: aktiv\nrepo: kein-repo\n---\n');
+    const note = parseNote('Projekte/X.md', '---\ntype: project\nstatus: irgendwann\nrepo: kein-repo\n---\n');
     const issues = noteIssues(note);
-    expect(issues).toContain('next_action fehlt');
-    expect(issues).toContain('due fehlt');
     expect(issues.some((i) => i.startsWith('status ungültig') && i.includes('idea, active, paused, done'))).toBe(true);
+    // repo ist optional, wird aber geprüft, wenn es da ist
     expect(issues.some((i) => i.startsWith('repo ungültig'))).toBe(true);
     // Titel kommt aus dem Dateinamen und gilt als vorhanden
     expect(issues.some((i) => i.startsWith('title'))).toBe(false);
+  });
+
+  it('verlangt bei Projekten nur Titel und Status, auch deutsch (M2)', () => {
+    expect(noteIssues(parseNote('p.md', '---\ntyp: projekt\nstatus: aktiv\n---\n# P'))).toEqual([]);
+    expect(noteIssues(parseNote('p.md', '---\ntyp: projekt\n---\n# P'))).toEqual(['status fehlt']);
   });
 
   it('ist zufrieden mit einem vollständigen Ziel', () => {

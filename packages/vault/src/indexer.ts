@@ -6,6 +6,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { linkKey } from './links';
 import type {
+  Frontmatter,
+  GraphData,
   Link,
   NoteDetail,
   NoteSummary,
@@ -19,13 +21,14 @@ import type {
 } from './types';
 
 // Bei Änderungen am Tabellenschema erhöhen: Der Index wird dann neu aufgebaut.
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE notes (
   path TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   type TEXT,
+  kind TEXT,
   folder TEXT NOT NULL,
   key TEXT NOT NULL,
   tags TEXT NOT NULL,
@@ -77,6 +80,7 @@ interface NoteRow {
   path: string;
   title: string;
   type: string | null;
+  kind: string | null;
   folder: string;
   key: string;
   tags: string;
@@ -113,11 +117,30 @@ function folderOf(path: string): string {
   return i < 0 ? '' : path.slice(0, i);
 }
 
+/** Wählt unter Notizen gleichen Namens das Linkziel wie Obsidian: passender Pfad zuerst, sonst der kürzeste. */
+function pickTarget(target: string, candidates: string[]): string | null {
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0] ?? null;
+  const byLength = [...candidates].sort((a, b) => a.length - b.length || a.localeCompare(b));
+  // Nur ein Link mit Ordnerangabe ([[Projekte/Cortex]]) wählt über den Pfad. Sonst wäre das Ergebnis
+  // von der Einlese-Reihenfolge abhängig, weil jeder Kandidat auf „/Name“ endet.
+  if (target.includes('/')) {
+    const wanted = target.toLowerCase().replace(/\.md$/i, '');
+    const exact = byLength.find((p) => {
+      const bare = p.toLowerCase().replace(/\.md$/i, '');
+      return bare === wanted || bare.endsWith(`/${wanted}`);
+    });
+    if (exact) return exact;
+  }
+  return byLength[0] ?? null;
+}
+
 function toSummary(row: NoteRow): NoteSummary {
   return {
     path: row.path,
     title: row.title,
     type: row.type,
+    kind: row.kind ?? null,
     folder: row.folder,
     tags: JSON.parse(row.tags) as string[],
     mtime: row.mtime,
@@ -180,10 +203,10 @@ export class VaultIndex {
 
   upsertMany(items: { note: ParsedNote; meta: FileMeta; issues: string[] }[]): void {
     const upsertNote = this.db.prepare(`
-      INSERT INTO notes (path, title, type, folder, key, tags, frontmatter, body, mtime, size, words, issues, open_tasks, total_tasks, link_count)
-      VALUES (@path, @title, @type, @folder, @key, @tags, @frontmatter, @body, @mtime, @size, @words, @issues, @open_tasks, @total_tasks, @link_count)
+      INSERT INTO notes (path, title, type, kind, folder, key, tags, frontmatter, body, mtime, size, words, issues, open_tasks, total_tasks, link_count)
+      VALUES (@path, @title, @type, @kind, @folder, @key, @tags, @frontmatter, @body, @mtime, @size, @words, @issues, @open_tasks, @total_tasks, @link_count)
       ON CONFLICT(path) DO UPDATE SET
-        title = excluded.title, type = excluded.type, folder = excluded.folder, key = excluded.key,
+        title = excluded.title, type = excluded.type, kind = excluded.kind, folder = excluded.folder, key = excluded.key,
         tags = excluded.tags, frontmatter = excluded.frontmatter, body = excluded.body,
         mtime = excluded.mtime, size = excluded.size, words = excluded.words, issues = excluded.issues,
         open_tasks = excluded.open_tasks, total_tasks = excluded.total_tasks, link_count = excluded.link_count
@@ -206,6 +229,7 @@ export class VaultIndex {
           path: note.path,
           title: note.title,
           type: note.type,
+          kind: note.kind,
           folder: folderOf(note.path),
           key: linkKey(note.path),
           tags: JSON.stringify(note.tags),
@@ -261,20 +285,53 @@ export class VaultIndex {
     const candidates = (this.db.prepare('SELECT path FROM notes WHERE key = ?').all(linkKey(target)) as { path: string }[]).map(
       (r) => r.path,
     );
-    if (candidates.length === 0) return null;
-    if (candidates.length === 1) return candidates[0] ?? null;
-    const byLength = [...candidates].sort((a, b) => a.length - b.length || a.localeCompare(b));
-    // Nur ein Link mit Ordnerangabe ([[Projekte/Cortex]]) wählt über den Pfad. Sonst wäre das Ergebnis
-    // von der Einlese-Reihenfolge abhängig, weil jeder Kandidat auf „/Name“ endet.
-    if (target.includes('/')) {
-      const wanted = target.toLowerCase().replace(/\.md$/i, '');
-      const exact = byLength.find((p) => {
-        const bare = p.toLowerCase().replace(/\.md$/i, '');
-        return bare === wanted || bare.endsWith(`/${wanted}`);
-      });
-      if (exact) return exact;
+    return pickTarget(target, candidates);
+  }
+
+  /** Alle Notizen bestimmter Typen mit Frontmatter (für Projekte, Kurse, Ziele). */
+  typed(types: string[]): (NoteSummary & { frontmatter: Frontmatter })[] {
+    if (types.length === 0) return [];
+    const rows = this.db
+      .prepare(`SELECT * FROM notes WHERE type IN (${types.map(() => '?').join(', ')}) ORDER BY title COLLATE NOCASE`)
+      .all(...types) as NoteRow[];
+    return rows.map((r) => ({ ...toSummary(r), frontmatter: JSON.parse(r.frontmatter) as Frontmatter }));
+  }
+
+  /** Notizen und aufgelöste Links für den Graphen. Einbettungen (Bilder, PDFs) zählen nicht. */
+  graph(): GraphData {
+    const notes = this.db.prepare('SELECT path, title, type, folder, key FROM notes').all() as {
+      path: string;
+      title: string;
+      type: string | null;
+      folder: string;
+      key: string;
+    }[];
+    const byKey = new Map<string, string[]>();
+    for (const n of notes) byKey.set(n.key, [...(byKey.get(n.key) ?? []), n.path]);
+
+    const links = this.db.prepare('SELECT DISTINCT src, target, target_key FROM links WHERE embed = 0').all() as {
+      src: string;
+      target: string;
+      target_key: string;
+    }[];
+    const seen = new Set<string>();
+    const edges: GraphData['edges'] = [];
+    const degree = new Map<string, number>();
+    for (const l of links) {
+      const to = pickTarget(l.target, byKey.get(l.target_key) ?? []);
+      if (!to || to === l.src) continue;
+      // Ungerichtet zählen: A→B und B→A sind eine Kante.
+      const id = l.src < to ? `${l.src}\n${to}` : `${to}\n${l.src}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      edges.push({ source: l.src, target: to });
+      degree.set(l.src, (degree.get(l.src) ?? 0) + 1);
+      degree.set(to, (degree.get(to) ?? 0) + 1);
     }
-    return byLength[0] ?? null;
+    return {
+      nodes: notes.map((n) => ({ path: n.path, title: n.title, type: n.type, folder: n.folder, degree: degree.get(n.path) ?? 0 })),
+      edges,
+    };
   }
 
   detail(path: string): NoteDetail | null {

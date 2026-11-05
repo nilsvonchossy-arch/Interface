@@ -26,6 +26,20 @@ export interface Task {
   recurrence?: string;
   priority?: TaskPriority;
   tags: string[];
+  /** Woher die Aufgabe stammt: Checkbox-Zeile (Standard) oder Zeile einer Aufgabentabelle. */
+  source?: 'checkbox' | 'table';
+  /** Nur Tabelle: Kennung aus der ID-Spalte, z. B. „A0003“. */
+  id?: string;
+  /** Nur Tabelle: Inhalt der Spalte Bereich/Projekt. */
+  area?: string;
+  /** Projekt-IDs (P0004 …), die in der Bereich-Spalte stehen. */
+  projects?: string[];
+  /** Frist als Freitext, wie sie in der Tabelle steht. */
+  dueText?: string;
+  waitingFor?: string;
+  /** Nur Tabelle: Status-Zelle im Original und ihre Spalte (für das Zurückschreiben). */
+  statusText?: string;
+  statusCol?: number;
 }
 
 export interface Link {
@@ -43,7 +57,10 @@ export interface ParsedNote {
   /** Pfad relativ zum Vault, immer mit "/" getrennt. */
   path: string;
   title: string;
+  /** Cortex-Typ (project, goal, …) nach Übersetzung eigener Werte. */
   type: string | null;
+  /** Ursprünglicher Typ-Wert aus `type:`/`typ:`, wenn er vom Cortex-Typ abweicht (z. B. „quelle“). */
+  kind: string | null;
   frontmatter: Frontmatter;
   /** Fehlermeldung, wenn das Frontmatter kein gültiges YAML war. */
   frontmatterError?: string;
@@ -59,6 +76,7 @@ export interface NoteSummary {
   path: string;
   title: string;
   type: string | null;
+  kind: string | null;
   folder: string;
   tags: string[];
   mtime: number;
@@ -101,6 +119,12 @@ export interface VaultStats {
   issues: number;
   lastScanMs: number;
   lastScanAt: string | null;
+}
+
+/** Knoten und Kanten für den Brain-Graphen (nur aufgelöste Links zwischen Notizen). */
+export interface GraphData {
+  nodes: { path: string; title: string; type: string | null; folder: string; degree: number }[];
+  edges: { source: string; target: string }[];
 }
 
 export type VaultEvent =

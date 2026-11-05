@@ -3,12 +3,22 @@
 
 import matter from 'gray-matter';
 import { extractLinks, frontmatterLinks } from './links';
+import { parseTableTasks } from './table-tasks';
 import { extractInlineTags, frontmatterTags, uniqueTags } from './tags';
 import { parseTaskLine } from './tasks';
+import { resolveType } from './typemap';
 import type { Frontmatter, ParsedNote, Task } from './types';
 
 /** Bei geänderter Parser-Logik erhöhen: Der Index liest dann alle Notizen neu ein. */
-export const PARSER_VERSION = 2;
+export const PARSER_VERSION = 3;
+
+/** `bereich: [studium, global_business]` zählt wie Tags; Leerzeichen werden zu Unterstrichen. */
+function areaTags(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+  return frontmatterTags(
+    items.filter((v): v is string => typeof v === 'string').map((v) => v.trim().replace(/\s+/g, '_')),
+  );
+}
 
 const FENCE = /^\s*(```|~~~)/;
 // Frontmatter zählt nur mit öffnender und schließender Linie, wie in Obsidian.
@@ -58,14 +68,18 @@ export function parseNote(path: string, rawContent: string): ParsedNote {
 
   const tasks: Task[] = [];
   const proseLines: string[] = [];
+  const bodyLines = body.split('\n');
+  const fenced: boolean[] = [];
   let inFence = false;
   let h1: string | undefined;
 
-  body.split('\n').forEach((line, i) => {
+  bodyLines.forEach((line, i) => {
     if (FENCE.test(line)) {
       inFence = !inFence;
+      fenced[i] = true;
       return;
     }
+    fenced[i] = inFence;
     if (inFence) return;
     const task = parseTaskLine(line, offset + i + 1);
     if (task) tasks.push(task);
@@ -77,11 +91,18 @@ export function parseNote(path: string, rawContent: string): ParsedNote {
     proseLines.push(line.replace(/`[^`\n]*`/g, ' '));
   });
 
+  tasks.push(...parseTableTasks(bodyLines, offset, (i) => fenced[i] === true));
+  tasks.sort((a, b) => a.line - b.line);
+
   const prose = proseLines.join('\n');
-  const type = typeof data.type === 'string' && data.type.trim() ? data.type.trim().toLowerCase() : null;
+  const { type, kind } = resolveType(data);
   const fmTitle = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : undefined;
 
-  const tags = uniqueTags([...frontmatterTags(data.tags ?? data.tag), ...extractInlineTags(prose)]);
+  const tags = uniqueTags([
+    ...frontmatterTags(data.tags ?? data.tag),
+    ...areaTags(data.bereich),
+    ...extractInlineTags(prose),
+  ]);
   const links = [...frontmatterLinks(data), ...extractLinks(prose, 'body')];
   const words = (body.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) ?? []).length;
 
@@ -93,6 +114,7 @@ export function parseNote(path: string, rawContent: string): ParsedNote {
     path,
     title: fmTitle ?? h1 ?? fallback,
     type,
+    kind,
     frontmatter: data,
     ...(error ? { frontmatterError: error } : {}),
     tags,
