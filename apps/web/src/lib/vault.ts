@@ -55,7 +55,7 @@ export class VaultNotFoundError extends Error {
 const holder = globalThis as unknown as { __cortexVault?: { key: string; promise: Promise<Vault> } };
 
 // Erhöhen, wenn sich die Schnittstelle des Vault-Service ändert: Im Dev-Modus wird der alte Dienst dann ersetzt.
-const SERVICE_VERSION = 2;
+const SERVICE_VERSION = 3;
 
 export function getVault(): Promise<Vault> {
   const cfg = vaultConfig();

@@ -11,6 +11,7 @@ import type { History } from './history';
 import type { IgnoreMatcher } from './ignore';
 import { parseNote } from './parse';
 import { noteIssues } from './schema';
+import { frontmatterSetSchema, setFrontmatter } from './frontmatter';
 import { replaceCell } from './table-tasks';
 
 export type WriteErrorCode = 'invalid_path' | 'not_found' | 'conflict' | 'invalid_content' | 'history' | 'io';
@@ -101,12 +102,15 @@ export function createWriter({ vaultPath, history, ignored }: WriterOptions) {
       }
     }
 
-    // Inhalt prüfen: gültiges Frontmatter, keine neuen Lücken bei Pflichtfeldern.
+    // Inhalt prüfen: gültiges Frontmatter, keine neuen Lücken bei Pflichtfeldern. Ausnahme: Der Typ ändert sich
+    // (z. B. thema → kurs). Dann gelten neue Pflichtfelder; was fehlt, steht danach unter „Aufräumen“.
     const next = parseNote(req.path, req.content);
     if (next.frontmatterError) throw new WriteError('invalid_content', `Frontmatter ungültig: ${next.frontmatterError}`);
-    const before = current === null ? [] : noteIssues(parseNote(req.path, current));
+    const old = current === null ? null : parseNote(req.path, current);
+    const before = old ? noteIssues(old) : [];
     const added = noteIssues(next).filter((i) => !before.includes(i));
-    if (added.length) throw new WriteError('invalid_content', `Pflichtfelder: ${added.join(', ')}`);
+    const typeChanged = old !== null && old.type !== next.type;
+    if (added.length && !typeChanged) throw new WriteError('invalid_content', `Pflichtfelder: ${added.join(', ')}`);
 
     try {
       await history.snapshot(req.path);
@@ -225,4 +229,37 @@ export async function updateTask(writer: Writer, input: TaskUpdate, timeZone: st
   });
   const updated = parseNote(req.path, content).tasks.find((t) => t.line === req.line) ?? null;
   return { ...result, task: updated, previousStatusText: task.statusText ?? null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Frontmatter-Felder setzen (z. B. typ: kurs)
+
+export const frontmatterUpdateSchema = z.object({
+  path: relPathSchema,
+  set: frontmatterSetSchema,
+  /** sha256 des bekannten Inhalts; ohne Angabe gilt der aktuelle Stand auf der Platte. */
+  expected: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+export type FrontmatterUpdate = z.infer<typeof frontmatterUpdateSchema>;
+
+export async function updateFrontmatter(writer: Writer, input: FrontmatterUpdate) {
+  const req = frontmatterUpdateSchema.parse(input);
+  const file = await writer.read(req.path);
+  if (!file) throw new WriteError('not_found', 'Die Notiz gibt es nicht mehr');
+  if (req.expected && req.expected !== file.hash) {
+    throw new WriteError('conflict', 'Die Notiz wurde inzwischen geändert (z. B. in Obsidian). Bitte neu laden.');
+  }
+  let content: string;
+  try {
+    content = setFrontmatter(file.content, req.set);
+  } catch (err) {
+    throw new WriteError('invalid_content', err instanceof Error ? err.message : String(err));
+  }
+  const summary = Object.entries(req.set)
+    .map(([k, v]) => `${k}=${String(v)}`)
+    .join(', ');
+  return writer.writeNote({ path: req.path, content, expected: file.hash, action: `Frontmatter: ${summary}`.slice(0, 200) });
 }

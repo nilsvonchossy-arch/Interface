@@ -63,6 +63,7 @@ darunter die neun Screens, unten Suche, KI, Hell/Dunkel und Styleguide (kein Log
   Fläche, Count-ups und Balken laufen bis ~1,2 s.
 - **Intro (nur beim ersten Laden):** Hintergrund blendet ein, Sidebar wächst von oben (`scaleY .2→1`, 650 ms), Icons von
   oben nach unten (40 ms Versatz), Flächen ab 300 ms, Überschrift ab 700 ms, Indikator ploppt bei 1200 ms auf.
+  Abweichung seit 5.11. (IDEEN.md M11): Im Intro kommt der Karteninhalt mit seiner Fläche statt 120 ms danach.
 - **Umsetzung:** Choreografie per CSS-Klassen (`.reveal`, `.reveal-surface`, `.reveal-in-card`, `.reveal-word`,
   `.grow-x/-y`, `.draw-ring`), Reihenfolge über `--i` (Karte), `--j` (Inhalt), `--w` (Wort), `--k` (Balken). Läuft ohne
   JavaScript und ist flüssiger unter Last. Nur `transform`, `opacity`, `filter`. Fill-Mode `backwards`, damit nach dem

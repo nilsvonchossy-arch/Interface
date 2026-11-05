@@ -1,7 +1,7 @@
 # Abhängigkeiten und Builds
 node_modules/
 .next/
-.next-e2e/
+.next-*/
 out/
 dist/
 coverage/

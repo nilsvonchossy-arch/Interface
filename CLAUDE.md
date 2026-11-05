@@ -13,7 +13,7 @@ der Plan.
   Indikator, Seitenwechsel mit Blur-to-Sharp, Intro beim ersten Laden. Alles in [docs/DESIGN.md](docs/DESIGN.md).
 - Phase 2 (Vault-Module, Branch `phase-2`): eigene Typwerte des Vaults (`typ:`), Aufgabentabellen, Ziele-Datei,
   Screens Projekte, Todos, Ziele, Uni, Brain-Graph, Abhaken über `writeNote()` mit Git-Historie. Gate mit dem
-  echten Vault noch offen. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  echten Vault geprüft (5.11.). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -27,7 +27,7 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 
 ## Aufbau
 
-- `packages/vault`: `parse.ts` (Frontmatter, Titel, Tags inkl. `bereich`, Links, Aufgaben), `typemap.ts`
+- `packages/vault`: `frontmatter.ts` (einzelne Felder setzen), `parse.ts` (Frontmatter, Titel, Tags inkl. `bereich`, Links, Aufgaben), `typemap.ts`
   (`type:`/`typ:` → Cortex-Typ, deutsche Status), `tasks.ts` (Obsidian Tasks und Dataview), `table-tasks.ts`
   (Aufgaben aus Markdown-Tabellen), `goals.ts` (Ziele-Datei), `views.ts` (Projekte, Kurse, Ziele),
   `schema.ts` (Pflichtfelder je Typ mit Zod, „Aufräumen“), `ignore.ts` (`.cortexignore`), `indexer.ts`
@@ -45,7 +45,7 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
     `design/`, Platzhalter für spätere Phasen über `[screen]/` mit den Angaben aus `components/shell/nav.ts`.
     Screens halten ihre Daten mit `src/lib/use-vault-data.ts` live (lädt bei jedem Vault-Ereignis nach).
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
-    `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]`, `/api/tasks` (GET; POST
+    `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
     hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/events` (SSE).
   - Tests in `apps/web/e2e/` (Playwright, axe). Screenshots über das Projekt `screens`.
 - `demo-vault/`: frei erfundene Daten. Gilt, wenn `VAULT_PATH` fehlt.

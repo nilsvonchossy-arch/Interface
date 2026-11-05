@@ -19,14 +19,17 @@ export {
   type GoalNoteView,
   type ProjectView,
 } from './views';
+export { frontmatterSetSchema, setFrontmatter, yamlScalar, type FrontmatterSet } from './frontmatter';
 export {
   WriteError,
+  frontmatterUpdateSchema,
   relPathSchema,
   sha256,
   taskUpdateSchema,
   todayIn,
   toggledLine,
   writeRequestSchema,
+  type FrontmatterUpdate,
   type TaskUpdate,
   type WriteErrorCode,
   type WriteRequest,

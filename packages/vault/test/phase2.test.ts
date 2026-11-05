@@ -14,9 +14,11 @@ import {
   projectStatus,
   replaceCell,
   resolveType,
+  setFrontmatter,
   splitRow,
   taskStatusFromText,
   toggledLine,
+  yamlScalar,
   type TaskRow,
 } from '../src';
 
@@ -254,5 +256,25 @@ describe('Sichten', () => {
       [],
     );
     expect(c).toMatchObject({ semester: 'WS 2026', ects: 4, code: '1234', grade: null });
+  });
+});
+
+describe('setFrontmatter', () => {
+  it('ändert nur die betroffenen Zeilen und hängt neue Felder an', () => {
+    const note = '---\ntyp: thema\nbereich: [studium]\naktualisiert: 2026-10-19\n---\n# Kurs\nText';
+    expect(setFrontmatter(note, { typ: 'kurs', aktualisiert: '2026-11-05', lv_nummer: '1516', semester: 'WS 2026/27' })).toBe(
+      '---\ntyp: kurs\nbereich: [studium]\naktualisiert: 2026-11-05\nlv_nummer: "1516"\nsemester: WS 2026/27\n---\n# Kurs\nText',
+    );
+  });
+
+  it('behält Windows-Zeilenenden und legt fehlendes Frontmatter an', () => {
+    expect(setFrontmatter('# A\r\nText\r\n', { typ: 'idee' })).toBe('---\r\ntyp: idee\r\n---\r\n# A\r\nText\r\n');
+  });
+
+  it('lehnt mehrzeilige Felder ab und schützt besondere Werte', () => {
+    expect(() => setFrontmatter('---\ntags:\n  - a\n---\n', { tags: 'b' })).toThrow(/mehrzeilig/);
+    expect(yamlScalar('ja: nein')).toBe('"ja: nein"');
+    expect(yamlScalar('true')).toBe('"true"');
+    expect(yamlScalar(4)).toBe('4');
   });
 });

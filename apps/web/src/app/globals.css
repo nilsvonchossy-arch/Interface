@@ -322,7 +322,11 @@
   animation: reveal-surface var(--dur-enter) var(--ease-out) backwards;
   animation-delay: var(--card-delay);
 }
-/* Karte, Stufe 2: Inhalt 120 ms nach der Fläche */
+/* Karte, Stufe 2: Inhalt 120 ms nach der Fläche. Beim ersten Laden (Intro) kommt der Inhalt mit seiner Fläche,
+   damit das Intro den größten sichtbaren Inhalt nicht zusätzlich verzögert (IDEEN.md, M11: Lighthouse LCP). */
+[data-intro] {
+  --card-content-delay: 0ms;
+}
 .reveal-in-card {
   animation: reveal var(--dur-enter) var(--ease-out) backwards;
   animation-delay: calc(var(--card-delay, var(--base)) + var(--card-content-delay) + var(--j, 0) * 50ms);

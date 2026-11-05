@@ -124,3 +124,31 @@ describe('writeNote', () => {
     ).toThrow(/nicht im Vault/);
   });
 });
+
+describe('updateFrontmatter', () => {
+  it('setzt Felder mit Commit; ein Typwechsel darf neue Pflichtfelder offen lassen', async () => {
+    const note = '---\ntyp: thema\naktualisiert: 2026-10-19\n---\n# Global Business\n';
+    const { vault, vaultPath, gitDir } = await setup({ 'kurse/GB.md': note });
+    await vault.updateFrontmatter({ path: 'kurse/GB.md', set: { typ: 'kurs', semester: 'WS 2026/27' } });
+    expect(readFileSync(join(vaultPath, 'kurse/GB.md'), 'utf8')).toBe(
+      '---\ntyp: kurs\naktualisiert: 2026-10-19\nsemester: WS 2026/27\n---\n# Global Business\n',
+    );
+    const gb = vault.get('kurse/GB.md');
+    expect(gb?.type).toBe('course');
+    expect(gb?.issues).toEqual(expect.arrayContaining(['ects fehlt']));
+    expect(gitLog(gitDir)[0]).toBe('cortex: Frontmatter: typ=kurs, semester=WS 2026/27');
+  });
+
+  it('verweigert neue Lücken ohne Typwechsel und veraltete Stände', async () => {
+    const note = '---\ntyp: projekt\nstatus: aktiv\n---\n# P\n';
+    const { vault } = await setup({ 'p.md': note });
+    await expect(vault.updateFrontmatter({ path: 'p.md', set: { status: '' } })).rejects.toMatchObject({
+      code: 'invalid_content',
+    });
+    await expect(
+      vault.updateFrontmatter({ path: 'p.md', set: { status: 'pausiert' }, expected: sha256('alt') }),
+    ).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+});

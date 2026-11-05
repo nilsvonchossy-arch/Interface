@@ -12,7 +12,15 @@ import { PARSER_VERSION, parseNote } from './parse';
 import { noteIssues } from './schema';
 import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
 import { buildCourses, buildGoalNotes, buildProjects, type CourseView, type GoalNoteView, type ProjectView } from './views';
-import { createWriter, updateTask, type TaskUpdate, type WriteRequest, type WriteResult } from './write';
+import {
+  createWriter,
+  updateFrontmatter,
+  updateTask,
+  type FrontmatterUpdate,
+  type TaskUpdate,
+  type WriteRequest,
+  type WriteResult,
+} from './write';
 
 export interface VaultOptions {
   /** Pfad zum Obsidian-Vault. */
@@ -50,6 +58,8 @@ export interface Vault {
   writeNote(req: WriteRequest): Promise<WriteResult>;
   /** Hakt eine Aufgabe ab oder öffnet sie wieder. */
   updateTask(update: TaskUpdate): ReturnType<typeof updateTask>;
+  /** Setzt einzelne Frontmatter-Felder, ohne den Rest der Notiz umzuformatieren. */
+  updateFrontmatter(update: FrontmatterUpdate): Promise<WriteResult>;
   /** Letzte Commits der Cortex-Historie. */
   history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
@@ -303,6 +313,7 @@ export function createVault(options: VaultOptions): Vault {
     },
     writeNote: async (req) => afterWrite(await needWriter().writer.writeNote(req)),
     updateTask: async (update) => afterWrite(await updateTask(needWriter().writer, update, timeZone)),
+    updateFrontmatter: async (update) => afterWrite(await updateFrontmatter(needWriter().writer, update)),
     history: (limit) => needWriter().history.log(limit),
     subscribe(listener) {
       listeners.add(listener);

@@ -208,7 +208,7 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   | alle übrigen (quelle, thema, idee, video, konzept, vergleich, entscheidung, …) | note |
 
   Der ursprüngliche Wert bleibt sichtbar (in der Notizansicht „Notiz · Quelle“), damit nichts verloren geht.
-  Bei der Umsetzung angepasst (bitte bestätigen oder widersprechen):
+  Bei der Umsetzung angepasst (vom Nutzer bestätigt am 5.11.):
   - Notizen **ganz ohne** `typ` bleiben „Ohne Typ“ (147 Stück), statt zu `note` zu werden. Das ist ehrlicher, und
     „Ohne Typ“ zeigt, wo noch eingeordnet werden kann.
   - Notizen mit eigenem Typ (`quelle`, `thema`, …) werden nicht auf Tags und Links geprüft. Sonst stünden rund
@@ -236,9 +236,11 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   geändert), bricht es mit „Bitte neu laden“ ab. Geschrieben wird atomar über eine versteckte Temp-Datei, die
   Obsidian und Remotely Save nicht sehen. Restrisiko: Ändert das iPad dieselbe Datei, bevor Remotely Save Cortex'
   Änderung abgeholt hat, entscheidet die Konfliktregel von Remotely Save.
-- **M7 🟡 Global Business 1516 als Kurs.** Die Kursnotiz hat `typ: thema` und erscheint deshalb nicht im
-  Uni-Screen (GWI und JUB haben `type: kursuebersicht`). Vorschlag: `typ: kurs` setzen (im Obsidian oder per
-  Claude-Chat; Cortex ändert das nicht ungefragt).
+- **M7 ✅ Global Business 1516 als Kurs** (Freigabe 5.11., umgesetzt). Cortex hat in der Kursnotiz `typ: kurs`,
+  `semester` und `lv_nummer` (beide aus dem Dateinamen) und `aktualisiert` gesetzt, über `writeNote()` mit Commit.
+  Neu dafür: `PATCH /api/notes/<pfad>` setzt einzelne Frontmatter-Felder, ohne den Rest umzuformatieren
+  (`frontmatter.ts`). Ein Typwechsel darf neue Pflichtfelder offen lassen; sie stehen dann unter „Aufräumen“.
+  Offen bei dem Kurs: `ects`, `grade` und Termine im Frontmatter.
 - **M8 🟡 Bewerbung als Job.** Die Bewerbungsnotiz unter `projekte/karriere/` (`typ: bewerbung`) steht unter
   „Aufräumen“, weil `company`, `role`, `status`, `url` fehlen. Entweder die Felder ergänzen oder
   `bewerbung` nicht als `job` übersetzen. Ebenso fehlt bei den Tagesnotizen `top3`.
@@ -257,12 +259,20 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
 - Behoben: Teilten sich Dev-Server und Playwright-Testserver (oder `next build`) den Ordner `apps/web/.next`, geriet
   der Turbopack-Cache durcheinander („HMR hash mismatch“): Jede Seite lud im Sekundentakt neu. Der Testserver
   nutzt jetzt `.next-e2e`. Tritt es doch auf: `apps/web/.next` löschen und `pnpm dev` neu starten.
-- **M11 🟡 Lighthouse mit dem echten Vault.** Produktions-Build, Handy-Simulation, 5.11.: mit dem Demo-Vault alle
+- **M11 ✅ (teilweise) Lighthouse mit dem echten Vault.** Produktions-Build, Handy-Simulation, 5.11.: mit dem Demo-Vault alle
   sieben Seiten 90–94 (wie Phase 1). Mit dem echten Vault (465 Notizen, 81 Aufgaben) Heute 92, Brain 89, Design 90,
   Todos 88, Projekte 91, Ziele 92, Uni 94; Bedienbarkeit, Best Practices und SEO überall 100. Brain zeigt deshalb
   erst 60 Notizen (mehr beim Scrollen) und Todos lange Gruppen gekürzt. Was bleibt, ist der LCP von etwa 3,5 s: Das
   größte Element ist Karteninhalt, der mit der Intro-Choreografie der Vorlage erst spät erscheint. Vorschlag: Beim
   ersten Laden den Karteninhalt nicht zusätzlich verzögern (nur die Flächen), oder das Intro nur auf Heute zeigen.
   Ändert den Look, deshalb deine Entscheidung.
+  Umgesetzt (Freigabe 5.11.): Beim ersten Laden kommt der Karteninhalt mit seiner Fläche (`--card-content-delay: 0`
+  unter `[data-intro]`), bei Seitenwechseln bleibt die Vorlage. Wirkung gemessen: etwa 0,1 s weniger
+  Render-Verzögerung, Punkte praktisch gleich (zweite Messung: Heute 91, Brain 87, Design 89, Todos 89, Projekte 93,
+  Ziele 94, Uni 94). Messwerte schwanken auf dem PC um ±3, und ein laufender `pnpm dev` drückt sie stark.
+- **M12 🟡 Gemeinsames JavaScript verkleinern.** Der eigentliche Bremser ist ein gemeinsames Paket mit rund 0,6 s
+  Skriptzeit in der Handy-Simulation, auch auf Seiten ohne Vault-Daten (Design 89). Vorschlag für später: Bundle
+  analysieren (`next build` mit Analyse), schwere Teile der App-Shell (KI-Dock-Vorschau, Befehlspalette-Index)
+  später laden. Eigene Aufgabe, nicht Teil von Phase 2.
 - Windows-Hinweis Lighthouse: Das Chromium von Playwright lässt sich auf diesem PC nicht als volles Chrome starten
   (`spawn UNKNOWN`), Lighthouse läuft deshalb mit Microsoft Edge.

@@ -9,13 +9,18 @@ echten Vault aus Dropbox.
 |---|---|---|
 | Phase 0: Monorepo, Vault-Index, `/brain` live | `main` (PR #1) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
-| Phase 2: Vault-Module | Branch `phase-2` | umgesetzt, Gate mit echtem Vault offen (siehe unten) |
+| Phase 2: Vault-Module | Branch `phase-2` | fertig, Gate mit echtem Vault geprüft (5.11.) |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
   147 ohne Typ, 81 offene Aufgaben (45 aus der Aufgabentabelle), 5 unter „Aufräumen“, Graph mit 1440 Verbindungen.
-- Checks (5.11.): typecheck, lint, 57 Vitest-Tests, 34 Playwright-Tests grün. Lighthouse (Handy, Produktions-Build):
-  Demo-Vault alle Seiten 90–94; echter Vault Brain 89, Todos 88, Rest 90–94 (IDEEN.md M11).
+- Gate Phase 2 (5.11.): Der Nutzer hat in `/todos` drei Aufgaben abgehakt. In `planung/aufgaben.md` änderte sich
+  genau die Status-Zelle dieser drei Zeilen; je ein Commit „cortex: Aufgabe erledigt: …“ in `.cortex-history/`,
+  davor „Stand vor Änderung“. Im Vault entstand keine `.git`-Datei.
+- Danach auf Wunsch (M7): Global Business 1516 per `PATCH /api/notes/…` auf `typ: kurs` gesetzt (mit Commit).
+- Checks (5.11.): typecheck, lint, 62 Vitest-Tests, 34 Playwright-Tests grün. Lighthouse (Handy, Produktions-Build):
+  Demo-Vault alle Seiten 90–94; echter Vault Heute 91, Brain 87, Design 89, Todos 89, Projekte 93, Ziele 94, Uni 94
+  (IDEEN.md M11, M12). Messen nur bei beendetem `pnpm dev`, sonst sinken die Werte stark.
 
 ## Der echte Vault
 
@@ -30,20 +35,20 @@ echten Vault aus Dropbox.
 
 ## Entscheidungen des Nutzers (Kurzfassung, Details in IDEEN.md)
 
-- M1–M6 ✅: `typ:` lesen; Projekte nur Titel und Status Pflicht; Ziele aus `me/ziele.md`; `.cortexignore`;
-  Abhaken setzt die Status-Zelle der Tabelle auf `erledigt`; Konfliktschutz beim Schreiben.
+- M1–M7 ✅: `typ:` lesen (Notizen ohne `typ` bleiben „Ohne Typ“, eigene Typen ohne Tag-/Link-Prüfung); Projekte nur
+  Titel und Status Pflicht; Ziele aus `me/ziele.md`; `.cortexignore`; Abhaken setzt die Status-Zelle auf
+  `erledigt`; Konfliktschutz beim Schreiben; Global Business als Kurs. M11 ✅: Intro verzögert Karteninhalt nicht.
 - D10 ✅: Git-Historie in `.cortex-history/` außerhalb des Vaults, ohne Datei im Vault.
 - Weiter gültig: Cortex auf dem PC, Zugang von iPad/Handy erst Phase 8 (A6), hell als Standard, `CORTEX_CLAUDE_KEY`.
 
 ## Noch offen
 
-1. **Gate Phase 2 mit dem echten Vault:** Der Nutzer hakt in Cortex (`/todos`) eine echte, wirklich erledigte
-   Aufgabe ab. Prüfen: Zeile in `planung/aufgaben.md` steht auf `erledigt`, `git --git-dir=.cortex-history/<…>.git log`
-   zeigt „cortex: Aufgabe erledigt: …“, nach dem nächsten Remotely-Save-Sync steht es auch am iPad.
-2. Vorschläge, die auf den Nutzer warten: M1-Anpassungen bestätigen, M7 (Global Business als `typ: kurs`), M8
-   (Bewerbung/Tagesnotizen), D3 (Note erst nach Semesterende), D4, A7 (Schutz-Hook).
-3. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
-4. PR #3 mergen, danach `phase-2` als PR nach `main`.
+1. Vorschläge, die auf den Nutzer warten: M8 (Bewerbung/Tagesnotizen), M12 (JavaScript verkleinern), D3 (Note erst
+   nach Semesterende), D4, A7 (Schutz-Hook).
+2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
+3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
+   (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.
+4. PR #3 mergen, dann den Phase-2-PR. Nächste Phase: 3 (Kalender und GitHub) mit `/phase 3`.
 
 ## Hinweise für die Arbeit auf diesem PC
 
