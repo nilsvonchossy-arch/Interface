@@ -4,7 +4,7 @@ import type { NoteSummary, SearchHit } from '@cortex/vault';
 import { CircleDashed } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
-import { relativeTime, snippetParts, typeColor, typeLabel } from './format';
+import { relativeTime, snippetParts, typeColor, typeLabel } from '@/lib/format';
 
 interface Props {
   notes: (NoteSummary | SearchHit)[];

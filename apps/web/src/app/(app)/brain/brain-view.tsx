@@ -2,6 +2,7 @@
 
 import type { NoteSummary, SearchHit } from '@cortex/vault';
 import { BrainCircuit, Search, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsFirstLoad } from '@/components/shell/app-shell';
 import { PageHeader } from '@/components/shell/page-header';
@@ -13,9 +14,15 @@ import { PillTabs, type PillOption } from '@/components/ui/pill-tabs';
 import { isTyping } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { useVaultEvent } from '@/lib/vault-events';
-import { NO_TYPE, typeColor, typeLabel } from './format';
+import { NO_TYPE, typeColor, typeLabel } from '@/lib/format';
 import { NoteDetailPanel } from './note-detail';
 import { NoteList } from './note-list';
+
+// Graph erst laden, wenn er geöffnet wird (d3-force gehört nicht ins Start-Bundle).
+const GraphView = dynamic(() => import('./graph-view').then((m) => m.GraphView), {
+  ssr: false,
+  loading: () => <p className="p-6 text-sm text-fg-3">Graph lädt …</p>,
+});
 
 const CLEANUP = '__aufraeumen__';
 const ALL = '__alle__';
@@ -23,10 +30,12 @@ const ALL = '__alle__';
 interface Props {
   initialNotes: NoteSummary[];
   initialSelected: string | null;
+  initialView: 'list' | 'graph';
   isDemo: boolean;
 }
 
-export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
+export function BrainView({ initialNotes, initialSelected, initialView, isDemo }: Props) {
+  const [view, setView] = useState<'list' | 'graph'>(initialView);
   const [notes, setNotes] = useState<NoteSummary[]>(initialNotes);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -169,8 +178,27 @@ export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
             Demo-Vault
           </Chip>
         )}
+        <PillTabs
+          label="Ansicht"
+          value={view}
+          onChange={(v) => setView(v as 'list' | 'graph')}
+          options={[
+            { value: 'list', label: 'Liste' },
+            { value: 'graph', label: 'Graph' },
+          ]}
+        />
       </PageHeader>
 
+      {view === 'graph' ? (
+        <Card index={0} aria-label="Graph" className="min-h-0 flex-1 overflow-hidden">
+          <GraphView
+            onSelect={(path) => {
+              setSelected(path);
+              setView('list');
+            }}
+          />
+        </Card>
+      ) : (
       <div className="flex min-h-0 flex-1 gap-5">
         <Card
           index={0}
@@ -242,6 +270,7 @@ export function BrainView({ initialNotes, initialSelected, isDemo }: Props) {
           </div>
         </Card>
       </div>
+      )}
     </div>
   );
 }

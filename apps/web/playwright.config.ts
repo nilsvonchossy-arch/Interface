@@ -44,6 +44,7 @@ export default defineConfig({
     env: {
       VAULT_PATH: process.env.CORTEX_E2E_VAULT!,
       CORTEX_DATA_DIR: process.env.CORTEX_E2E_DATA!,
+      CORTEX_HISTORY_DIR: `${process.env.CORTEX_E2E_DATA!}-history`,
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

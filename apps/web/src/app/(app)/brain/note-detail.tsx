@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUpRight, CheckSquare, CircleDashed, Link2, Square, Squa
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatDate, todayIso, typeColor, typeLabel } from './format';
+import { formatDate, kindLabel, todayIso, typeColor, typeLabel } from '@/lib/format';
 
 interface Props {
   path: string;
@@ -40,7 +40,7 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
   if (missing) return <p className="p-8 text-sm text-fg-2">Diese Notiz gibt es nicht mehr.</p>;
   if (!note || note.path !== path) return <div className="p-8 text-sm text-fg-3">Lädt …</div>;
 
-  const fmEntries = Object.entries(note.frontmatter).filter(([k]) => k !== 'type' && k !== 'title');
+  const fmEntries = Object.entries(note.frontmatter).filter(([k]) => k !== 'type' && k !== 'typ' && k !== 'title');
   const bodyLinks = note.outgoing.filter((l) => l.source === 'body');
 
   return (
@@ -52,7 +52,10 @@ export function NoteDetailPanel({ path, revision, onOpen, onClose }: Props) {
 
         <div className="flex items-center gap-2 text-xs text-fg-2">
           <span className="size-2 rounded-full" style={{ background: typeColor(note.type) }} />
-          <span>{typeLabel(note.type)}</span>
+          <span>
+            {typeLabel(note.type)}
+            {note.kind && <span className="text-fg-3"> · {kindLabel(note.kind)}</span>}
+          </span>
           <span className="text-fg-3">·</span>
           <span className="truncate font-mono text-[11px]">{note.path}</span>
         </div>
