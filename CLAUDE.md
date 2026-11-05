@@ -19,7 +19,10 @@ der Plan.
   über `gh`-Anmeldung oder `CORTEX_GITHUB_TOKEN`. Kein Google OAuth (Nutzer nutzt nur den Gehirn-Kalender).
 - Phase 4 (KI-Kern, Branch `phase-4`): Chat im KI-Dock mit Claude Sonnet 5.5 über den Tool Runner des Anthropic
   SDK (`packages/ai`), Streaming, Werkzeug-Chips, Bestätigungs-Chips für Abhaken und neue Aufgaben, Inbox-Notizen
-  frei, Verlauf in SQLite. Tests mit gespielter KI (`CORTEX_AI=mock`). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  frei, Verlauf in SQLite. Tests mit gespielter KI (`CORTEX_AI=mock`).
+- Nachfragen (Branch `nachfragen`, IDEEN.md Abschnitt 11): Karte „Das Gehirn fragt nach“ in Uni, Todos, Projekte und
+  Ziele. Ergebnisse nach Prüfungen als Tabelle in der Kursnotiz, überfällige Aufgaben, fehlende Angaben, stille
+  Projekte. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -39,7 +42,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   (Aufgaben aus Markdown-Tabellen), `goals.ts` (Ziele-Datei), `views.ts` (Projekte, Kurse, Ziele),
   `schema.ts` (Pflichtfelder je Typ mit Zod, „Aufräumen“), `ignore.ts` (`.cortexignore`), `indexer.ts`
   (SQLite mit FTS5, Graph), `write.ts` (`writeNote()`, Abhaken), `history.ts` (Git außerhalb des Vaults),
-  `vault.ts` (Scan, chokidar-Watcher, Ereignisse, Sichten).
+  `vault.ts` (Scan, chokidar-Watcher, Ereignisse, Sichten), `questions.ts` (Nachfragen aus Regeln, Antworten
+  prüfen), `results.ts` (Tabelle „Ergebnisse“ in Kursnotizen), `question-state.ts` („Später“ und „Nicht mehr fragen“
+  in SQLite unter `.cortex/`).
 - `packages/ai`: KI-Kern. `tools.ts` (Werkzeuge mit Zod über `betaZodTool`, lesen nur über den Index),
   `prompt.ts` (fester Systemtext, Kontext als Systemnachricht im Verlauf), `chat.ts` (Tool Runner mit Streaming,
   Stopp-Gründe, Client nur mit `CORTEX_CLAUDE_KEY` und fester API-Adresse), `proposals.ts` (Bestätigungen),
@@ -59,6 +64,8 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
     `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
     hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE),
+    `/api/questions` (GET `?screen=`; POST beantwortet, `later`/`never` stellen zurück), Karte in
+    `components/questions/nachfragen.tsx`, Server-Teil `src/lib/questions.ts`.
     `/api/chat` (GET Verlauf; POST Frage, Antwort als SSE), `/api/chat/proposals/[id]` (Vorschlag ausführen oder
     ablehnen). Chat-Dienst in `src/lib/chat.ts`, im Browser `src/lib/chat-client.ts`, Dock in
     `components/shell/ki-dock.tsx` mit `chat-text.tsx` (Wikilinks werden Links ins Brain).

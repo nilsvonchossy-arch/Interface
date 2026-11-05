@@ -180,3 +180,36 @@ test('Screenshots Phase 4', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Nachfragen (Demo-Vault): Karte „Das Gehirn fragt nach“ in Uni und Todos.
+test('Screenshots Nachfragen', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/nachfragen');
+  mkdirSync(out, { recursive: true });
+  const pages: [string, string][] = [
+    ['uni', '/uni'],
+    ['todos', '/todos'],
+  ];
+  await warmUp(
+    browser,
+    pages.map(([, url]) => url),
+  );
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [name, url] of pages) {
+      for (const [device, opts] of [
+        ['desktop', DESKTOP],
+        ['handy', MOBILE],
+      ] as const) {
+        const context = await browser.newContext({ ...opts, baseURL: base });
+        await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.locator('#inhalt').waitFor();
+        await page.waitForTimeout(2200);
+        await page.screenshot({ path: path.join(out, `${name}-${theme}-${device}.png`) });
+        await context.close();
+      }
+    }
+  }
+});

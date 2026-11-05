@@ -1,9 +1,10 @@
 'use client';
 
-import type { TaskRow } from '@cortex/vault';
+import type { Question, TaskRow } from '@cortex/vault';
 import { ArrowUpRight, CircleCheck, Hourglass, ListChecks, TriangleAlert, Undo2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { Nachfragen } from '@/components/questions/nachfragen';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +50,15 @@ function groupOpen(tasks: TaskRow[], today: string): Group[] {
   return groups.filter((g) => g.items.length > 0);
 }
 
-export function TodosView({ initialTasks, isDemo }: { initialTasks: TaskRow[]; isDemo: boolean }) {
+export function TodosView({
+  initialTasks,
+  initialQuestions,
+  isDemo,
+}: {
+  initialTasks: TaskRow[];
+  initialQuestions: Question[];
+  isDemo: boolean;
+}) {
   const { data, reload, setData } = useVaultData<{ tasks: TaskRow[] }>('/api/tasks?status=all', { tasks: initialTasks });
   const [tab, setTab] = useState<Tab>('open');
   const [source, setSource] = useState<Source>('all');
@@ -132,6 +141,10 @@ export function TodosView({ initialTasks, isDemo }: { initialTasks: TaskRow[]; i
           ]}
         />
       </PageHeader>
+
+      <div className="mb-5">
+        <Nachfragen screen="/todos" initial={initialQuestions} />
+      </div>
 
       {hasTable && (
         <div className="mb-5">

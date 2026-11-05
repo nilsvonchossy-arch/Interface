@@ -12,7 +12,8 @@ import type { IgnoreMatcher } from './ignore';
 import { parseNote } from './parse';
 import { noteIssues } from './schema';
 import { frontmatterSetSchema, setFrontmatter } from './frontmatter';
-import { appendTaskRow, replaceCell } from './table-tasks';
+import { appendResultRow } from './results';
+import { appendTaskRow, replaceCell, splitRow } from './table-tasks';
 
 export type WriteErrorCode = 'invalid_path' | 'not_found' | 'conflict' | 'invalid_content' | 'history' | 'io';
 
@@ -229,6 +230,112 @@ export async function updateTask(writer: Writer, input: TaskUpdate, timeZone: st
   });
   const updated = parseNote(req.path, content).tasks.find((t) => t.line === req.line) ?? null;
   return { ...result, task: updated, previousStatusText: task.statusText ?? null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Neue Frist für eine Aufgabe (Nachfrage „überfällig“)
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum im Format JJJJ-MM-TT');
+
+export const taskRescheduleSchema = z.object({
+  path: relPathSchema,
+  line: z.number().int().positive(),
+  expected: z.string().min(1).max(4000),
+  due: isoDay,
+});
+export type TaskReschedule = z.infer<typeof taskRescheduleSchema>;
+
+const germanDay = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+
+/**
+ * Frist in einer Zelle ersetzen und den Rest stehen lassen („14.11.2026; Plan vom 02.11.2026“ → nur das erste
+ * Datum ändert sich). Ohne Datum kommt die neue Frist vor den bisherigen Text.
+ */
+export function rescheduledCell(cell: string, due: string): string {
+  const text = cell.trim();
+  if (!text || text === '—' || text === '-') return germanDay(due);
+  const re = /(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\.(\d{1,2})\.(\d{4})/g;
+  for (const m of text.matchAll(re)) {
+    if (/\b(vom|seit)\s*$/i.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;
+    const replacement = m[1] ? due : germanDay(due);
+    return text.slice(0, m.index) + replacement + text.slice(m.index + m[0].length);
+  }
+  return `${germanDay(due)}; ${text}`;
+}
+
+/** Neue Zeile mit geänderter Frist. Checkbox: 📅 bzw. [due:: …] ersetzen oder 📅 anhängen. */
+export function rescheduledLine(line: string, task: { source?: 'checkbox' | 'table'; dueCol?: number }, due: string): string {
+  if (task.source === 'table') {
+    if (task.dueCol === undefined) throw new WriteError('invalid_content', 'Die Tabelle hat keine Frist-Spalte');
+    return replaceCell(line, task.dueCol, rescheduledCell(splitRow(line)[task.dueCol] ?? '', due));
+  }
+  if (/📅\s*\d{4}-\d{2}-\d{2}/u.test(line)) return line.replace(/📅\s*\d{4}-\d{2}-\d{2}/u, `📅 ${due}`);
+  if (/\[due::\s*[^\]]*\]/.test(line)) return line.replace(/\[due::\s*[^\]]*\]/, `[due:: ${due}]`);
+  return `${line.trimEnd()} 📅 ${due}`;
+}
+
+export async function rescheduleTask(writer: Writer, input: TaskReschedule) {
+  const req = taskRescheduleSchema.parse(input);
+  const file = await writer.read(req.path);
+  if (!file) throw new WriteError('not_found', 'Die Notiz gibt es nicht mehr');
+  const eol = file.content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = file.content.split(/\r?\n/);
+  const current = lines[req.line - 1];
+  if (current === undefined || current.trim() !== req.expected.trim()) {
+    throw new WriteError('conflict', 'Die Aufgabe wurde inzwischen geändert (z. B. in Obsidian). Bitte neu laden.');
+  }
+  const task = parseNote(req.path, file.content).tasks.find((t) => t.line === req.line);
+  if (!task) throw new WriteError('invalid_content', 'In dieser Zeile steht keine Aufgabe');
+  lines[req.line - 1] = rescheduledLine(current, task, req.due);
+  const content = lines.join(eol);
+  const label = task.id ? `${task.id} ${task.text}` : task.text;
+  const result = await writer.writeNote({
+    path: req.path,
+    content,
+    expected: file.hash,
+    action: `Neue Frist ${germanDay(req.due)}: ${label.slice(0, 120)}`,
+  });
+  return { ...result, task: parseNote(req.path, content).tasks.find((t) => t.line === req.line) ?? null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Prüfungsergebnis in die Kursnotiz (Tabelle „Ergebnisse“)
+
+export const courseResultSchema = z.object({
+  path: relPathSchema,
+  label: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .refine((s) => !/[\r\n]/.test(s), 'Ohne Zeilenumbruch'),
+  date: isoDay.nullable().optional(),
+  result: z
+    .string()
+    .trim()
+    .min(1, 'Bitte ein Ergebnis eintragen')
+    .max(80)
+    .refine((s) => !/[\r\n]/.test(s), 'Ohne Zeilenumbruch'),
+});
+export type CourseResultInput = z.infer<typeof courseResultSchema>;
+
+export async function addCourseResult(writer: Writer, input: CourseResultInput) {
+  const req = courseResultSchema.parse(input);
+  const file = await writer.read(req.path);
+  if (!file) throw new WriteError('not_found', 'Die Kursnotiz gibt es nicht mehr');
+  let content: string;
+  try {
+    content = appendResultRow(file.content, req);
+  } catch (err) {
+    throw new WriteError('conflict', err instanceof Error ? err.message : String(err));
+  }
+  const course = parseNote(req.path, file.content).title;
+  return writer.writeNote({
+    path: req.path,
+    content,
+    expected: file.hash,
+    action: `Ergebnis eingetragen: ${req.label} (${course}) ${req.result}`.slice(0, 200),
+  });
 }
 
 // ---------------------------------------------------------------------------------------------

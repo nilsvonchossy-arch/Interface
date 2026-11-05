@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { projectStatus } from './typemap';
 import type { ParsedNote } from './types';
+import { finalGrade, parseResults } from './results';
 import { courseDates } from './views';
 
 const text = z.string().trim().min(1);
@@ -100,6 +101,10 @@ export function noteIssues(note: ParsedNote): string[] {
     title: fm.title ?? fm.titel ?? note.title,
     date: fm.date ?? fm.datum ?? fileDate,
   };
+  // Note: Feld grade oder note, sonst die Zeile „Gesamtnote“ in der Tabelle „Ergebnisse“ (N3).
+  if (note.type === 'course' && isMissing(values.grade)) {
+    values.grade = fm.note ?? finalGrade(parseResults(note.body)) ?? undefined;
+  }
   // Kurstermine wie klausurdatum oder assignment_abgabe zählen als deadlines.
   if (note.type === 'course' && isMissing(values.deadlines)) {
     const dates = courseDates(fm);

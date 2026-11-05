@@ -10,7 +10,7 @@ import { resolveType } from './typemap';
 import type { Frontmatter, ParsedNote, Task } from './types';
 
 /** Bei geänderter Parser-Logik erhöhen: Der Index liest dann alle Notizen neu ein. */
-export const PARSER_VERSION = 4;
+export const PARSER_VERSION = 5;
 
 /** `bereich: [studium, global_business]` zählt wie Tags; Leerzeichen werden zu Unterstrichen. */
 function areaTags(value: unknown): string[] {

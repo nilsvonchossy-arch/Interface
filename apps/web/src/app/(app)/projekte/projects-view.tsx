@@ -1,9 +1,10 @@
 'use client';
 
-import type { ProjectStatus, ProjectView } from '@cortex/vault';
+import type { ProjectStatus, ProjectView, Question } from '@cortex/vault';
 import { CircleDashed, CornerDownRight, FolderKanban, GitBranch, GitCommitHorizontal, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Nachfragen } from '@/components/questions/nachfragen';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge, Chip } from '@/components/ui/chip';
@@ -46,7 +47,15 @@ function useGitHub(): GitHubData | null {
   return data;
 }
 
-export function ProjectsView({ initialProjects, isDemo }: { initialProjects: ProjectView[]; isDemo: boolean }) {
+export function ProjectsView({
+  initialProjects,
+  initialQuestions,
+  isDemo,
+}: {
+  initialProjects: ProjectView[];
+  initialQuestions: Question[];
+  isDemo: boolean;
+}) {
   const { data } = useVaultData<{ projects: ProjectView[] }>('/api/views/projects', { projects: initialProjects });
   const [mode, setMode] = useState<Mode>('board');
   const github = useGitHub();
@@ -72,6 +81,10 @@ export function ProjectsView({ initialProjects, isDemo }: { initialProjects: Pro
           ]}
         />
       </PageHeader>
+
+      <div className="mb-5">
+        <Nachfragen screen="/projekte" initial={initialQuestions} />
+      </div>
 
       {projects.length === 0 ? (
         <Card index={0}>

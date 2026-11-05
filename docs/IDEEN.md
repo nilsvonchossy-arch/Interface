@@ -341,3 +341,36 @@ Abweichungen und Befunde:
 - Tests laufen mit einer gespielten KI (`CORTEX_AI=mock`), die dieselben Werkzeuge aufruft. Die echte
   Chat-Schleife ist zusätzlich gegen einen gespielten API-Server getestet (`packages/ai/test/chat.test.ts`).
 - Behoben: ESLint prüfte die Build-Ordner `.next-prod` und `.next-e2e` mit (jetzt `.next-*/**` ignoriert).
+
+## 11. Nachfragen: Das Gehirn füllt Lücken (Idee des Nutzers, 5.11.2026)
+
+Idee: „Das Gehirn soll automatisch, z. B. mit Pop-ups in den jeweiligen Tabs, seine Infos füllen, wo es passt. Nach
+einer Prüfung fragt es im Reiter Uni nach der Note.“
+
+Entscheidungen (5.11.):
+
+- **N1 ✅ Karte im Tab** „Das Gehirn fragt nach“, kein Pop-up. Höchstens drei Fragen sichtbar, der Rest aufklappbar.
+  Jede Frage hat „Später“ (morgen wieder) und „Nicht mehr fragen“. Beides speichert Cortex in
+  `.cortex/state-<vault>.db`, nicht im Vault.
+- **N2 ✅ Vier Fragearten zum Start**, alle aus Regeln, ohne KI (kostet nichts, geht ohne Schlüssel):
+  - *Ergebnis nach Prüfung* (Uni): Termin wie Quiz, Klausur, Test, Abgabe oder Präsentation ist vorbei (höchstens
+    120 Tage), in der Kursnotiz steht kein Ergebnis. „Quiz 1 start“ zählt nicht. Sind alle Prüfungstermine vorbei
+    und fehlt eine Note, kommt die Frage nach der Endnote.
+  - *Überfällige Aufgaben* (Todos): „Erledigt?“ mit Erledigt, Neue Frist oder Später. Die neue Frist ersetzt in der
+    Tabelle nur das Datum („14.11.2026; Plan vom 02.11.2026“ → „20.11.2026; Plan vom 02.11.2026“), bei Checkboxen
+    das 📅-Datum.
+  - *Fehlende Angaben* (Uni, Projekte, Ziele): ECTS und Semester bei Kursen, Status bei Projekten, Horizont und
+    Fortschritt bei Zielen. Die Note fragt Cortex nicht als Lücke ab, sondern erst nach den Prüfungen.
+  - *Projekte ohne Bewegung* (Projekte): aktiv, aber seit 14 Tagen weder `aktualisiert` noch die Datei geändert.
+    „Läuft weiter“ setzt `aktualisiert` auf heute, „Pausieren“ oder „Abschließen“ zusätzlich den Status (in der
+    Sprache der Notiz).
+- **N3 ✅ Ergebnisse als Tabelle in der Kursnotiz**: Abschnitt `## Ergebnisse` mit `| Prüfung | Datum | Ergebnis |`.
+  Fehlt er, legt Cortex ihn am Ende der Notiz an. Eine Zeile „Gesamtnote“ (oder „Endnote“) gilt als Note des Kurses
+  und füllt damit das Pflichtfeld. Die Uni-Karten zeigen die Ergebnisse, die KI liest sie über `list_courses`.
+
+Ideen für später:
+
+- **N4 💡 Zähler in der Sidebar** (kleiner Punkt an Uni, Todos …, wenn dort Fragen warten) und eine Zeile auf Heute.
+- **N5 💡 Die KI fragt mit**: offene Nachfragen im Chat beantworten („Quiz 1 war 8 von 10“).
+- **N6 💡 Weitere Fragen**: Bewerbungsstatus nach zwei Wochen ohne Antwort (braucht M8), Tagesrückblick am Abend,
+  Ziele am Quartalsende.

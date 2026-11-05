@@ -158,6 +158,7 @@ export function parseTableTasks(lines: string[], offset: number, inFence: (i: nu
       source: 'table',
       statusText,
       statusCol: map.status!,
+      ...(map.due !== undefined ? { dueCol: map.due } : {}),
       ...(id ? { id } : {}),
       ...(area ? { area } : {}),
       ...(projects.length ? { projects } : {}),

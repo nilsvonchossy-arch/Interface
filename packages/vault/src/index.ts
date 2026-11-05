@@ -32,6 +32,10 @@ export {
   WriteError,
   frontmatterUpdateSchema,
   taskCreateSchema,
+  taskRescheduleSchema,
+  courseResultSchema,
+  rescheduledCell,
+  rescheduledLine,
   relPathSchema,
   sha256,
   taskUpdateSchema,
@@ -40,12 +44,29 @@ export {
   writeRequestSchema,
   type FrontmatterUpdate,
   type TaskCreate,
+  type TaskReschedule,
+  type CourseResultInput,
   type TaskUpdate,
   type WriteErrorCode,
   type WriteRequest,
   type WriteResult,
 } from './write';
 export { HistoryError, createHistory, type History } from './history';
+export {
+  buildQuestions,
+  examLabel,
+  parseAnswer,
+  questionAnswerSchema,
+  shortTitle,
+  type Question,
+  type QuestionAction,
+  type QuestionAnswer,
+  type QuestionInput,
+  type QuestionKind,
+  type QuestionScreen,
+} from './questions';
+export { openQuestionState, type QuestionState } from './question-state';
+export { FINAL_GRADE_LABEL, appendResultRow, finalGrade, parseResults, type CourseResult } from './results';
 export { createIgnoreMatcher, CORTEXIGNORE } from './ignore';
 export { VaultIndex, toFtsQuery } from './indexer';
 export type * from './types';

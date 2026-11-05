@@ -11,7 +11,7 @@ echten Vault aus Dropbox.
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
 | Phase 2: Vault-Module | PR #4 (`phase-2` → `main`) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 3: Kalender und GitHub | PR #5 (`phase-3` → `phase-2`) | fertig, Gate vom Nutzer abgenommen (5.11.) |
-| Phase 4: KI-Kern mit Text | Branch `phase-4` (PR → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
+| Phase 4: KI-Kern mit Text | PR #6 (`phase-4` → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
@@ -67,6 +67,12 @@ echten Vault aus Dropbox.
   erst der Klick ändert `planung/aufgaben.md` (Commit in `.cortex-history/`).
 - Die Inbox im echten Vault ist `00_inbox/` (laut Vault-README der Eingang für eigene Gedanken; `raw/inbox/` ist für
   externe Quellen und bleibt unberührt).
+
+## Nachfragen (5.11., Idee des Nutzers)
+
+- Branch `nachfragen` auf `phase-4`. Entscheidungen N1–N3 in IDEEN.md, Abschnitt 11: Karte im Tab, vier Fragearten,
+  Ergebnisse als Tabelle `## Ergebnisse` in der Kursnotiz. Alles regelbasiert, ohne KI-Kosten.
+- Im echten Vault fragt Uni zuerst nach Quiz 1 in Grundlagen Wirtschaftsinformatik (vorbei seit 25.10.).
 
 ## Noch offen
 

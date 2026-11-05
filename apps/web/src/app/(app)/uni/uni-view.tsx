@@ -1,8 +1,9 @@
 'use client';
 
-import type { CourseView } from '@cortex/vault';
+import type { CourseView, Question } from '@cortex/vault';
 import { ArrowUpRight, CalendarClock, CircleDashed, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
+import { Nachfragen } from '@/components/questions/nachfragen';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge, Chip } from '@/components/ui/chip';
@@ -15,7 +16,15 @@ import { cn } from '@/lib/utils';
 
 const fmtNumber = new Intl.NumberFormat('de-AT', { maximumFractionDigits: 1 });
 
-export function UniView({ initialCourses, isDemo }: { initialCourses: CourseView[]; isDemo: boolean }) {
+export function UniView({
+  initialCourses,
+  initialQuestions,
+  isDemo,
+}: {
+  initialCourses: CourseView[];
+  initialQuestions: Question[];
+  isDemo: boolean;
+}) {
   const { data } = useVaultData<{ courses: CourseView[] }>('/api/views/courses', { courses: initialCourses });
   const courses = data.courses;
   const today = todayIso();
@@ -36,6 +45,8 @@ export function UniView({ initialCourses, isDemo }: { initialCourses: CourseView
       >
         {isDemo && <Chip tone="warning">Demo-Vault</Chip>}
       </PageHeader>
+
+      <Nachfragen screen="/uni" initial={initialQuestions} />
 
       {courses.length === 0 ? (
         <Card index={0}>
@@ -158,6 +169,17 @@ function CourseCard({ course: c, today, index }: { course: CourseView; today: st
                 <p className="tabular text-xs text-fg-2">
                   {formatDay(d.date, today)} · {relativeDay(d.date, today)}
                 </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {c.results.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Ergebnisse" data-testid="course-results">
+            {c.results.map((r) => (
+              <li key={r.label}>
+                <Chip tone="success">
+                  {r.label} · {r.result}
+                </Chip>
               </li>
             ))}
           </ul>

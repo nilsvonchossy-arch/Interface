@@ -18,16 +18,24 @@ import { createHistory, type History } from './history';
 import { CORTEXIGNORE, createIgnoreMatcher, type IgnoreMatcher } from './ignore';
 import { VaultIndex, type FileMeta } from './indexer';
 import { PARSER_VERSION, parseNote } from './parse';
+import { buildQuestions, parseAnswer, questionAnswerSchema, staleStatus, type Question, type QuestionAnswer } from './questions';
+import { parseResults } from './results';
 import { noteIssues } from './schema';
 import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
 import { buildCourses, buildGoalNotes, buildProjects, type CourseView, type GoalNoteView, type ProjectView } from './views';
 import {
+  WriteError,
+  addCourseResult,
   createTableTask,
   createWriter,
+  rescheduleTask,
+  todayIn,
   updateFrontmatter,
   updateTask,
+  type CourseResultInput,
   type FrontmatterUpdate,
   type TaskCreate,
+  type TaskReschedule,
   type TaskUpdate,
   type WriteRequest,
   type WriteResult,
@@ -79,6 +87,14 @@ export interface Vault {
   createTask(task: TaskCreate): Promise<WriteResult & { id: string }>;
   /** Pfad der Aufgabentabelle des Vaults (typ: aufgabenregister), falls vorhanden. */
   taskRegisterPath(): string | null;
+  /** Neue Frist für eine Aufgabe (Tabelle oder Checkbox). */
+  rescheduleTask(input: TaskReschedule): ReturnType<typeof rescheduleTask>;
+  /** Prüfungsergebnis in die Tabelle „Ergebnisse“ der Kursnotiz. */
+  addCourseResult(input: CourseResultInput): Promise<WriteResult>;
+  /** Nachfragen aus den Vault-Daten (ohne „Später“/„Nicht mehr fragen“, das hält die App). */
+  questions(today?: string): Question[];
+  /** Antwort auf eine Nachfrage ausführen (schreibt mit Commit). */
+  answerQuestion(req: QuestionAnswer): Promise<WriteResult & { message: string }>;
   /** Letzte Commits der Cortex-Historie. */
   history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
@@ -311,6 +327,65 @@ export function createVault(options: VaultOptions): Vault {
     return result;
   };
   const allTasks = () => index.tasks({ status: 'all', limit: 100_000 });
+  // Ergebnisse stehen im Text der Kursnotiz (Tabelle „Ergebnisse“), nicht im Frontmatter.
+  const courses = () => buildCourses(index.typed(['course']), allTasks(), (path) => parseResults(index.detail(path)?.body ?? ''));
+  const projects = () => buildProjects(index.typed(['project']), allTasks());
+  const questions = (today = todayIn(timeZone)) =>
+    buildQuestions({
+      today,
+      courses: courses(),
+      projects: projects(),
+      tasks: index.tasks({ status: 'open', limit: 100_000 }),
+      notes: index.list(),
+    });
+
+  async function answerQuestion(req: QuestionAnswer) {
+    const { id, action, value } = questionAnswerSchema.parse(req);
+    const today = todayIn(timeZone);
+    const q = questions(today).find((x) => x.id === id);
+    if (!q) throw new WriteError('not_found', 'Die Frage ist nicht mehr aktuell. Bitte neu laden.');
+    const act = q.actions.find((a) => a.id === action);
+    if (!act) throw new WriteError('invalid_content', 'Diese Antwort passt nicht zur Frage');
+    const answer = act.input ? parseAnswer(act.input, value) : undefined;
+    const w = needWriter().writer;
+    const t = q.target;
+    switch (t.kind) {
+      case 'result':
+        return {
+          ...(await afterWrite(await addCourseResult(w, { path: t.path, label: t.label, date: t.date, result: String(answer) }))),
+          message: `${t.label}: ${answer} eingetragen`,
+        };
+      case 'grade':
+        return {
+          ...(await afterWrite(
+            await addCourseResult(w, { path: t.path, label: 'Gesamtnote', date: null, result: String(answer) }),
+          )),
+          message: `Endnote ${answer} eingetragen`,
+        };
+      case 'overdue':
+        if (action === 'done') {
+          return {
+            ...(await afterWrite(await updateTask(w, { path: t.path, line: t.line, expected: t.raw, done: true }, timeZone))),
+            message: 'Als erledigt eingetragen',
+          };
+        }
+        return {
+          ...(await afterWrite(await rescheduleTask(w, { path: t.path, line: t.line, expected: t.raw, due: String(answer) }))),
+          message: 'Neue Frist eingetragen',
+        };
+      case 'field':
+        return {
+          ...(await afterWrite(await updateFrontmatter(w, { path: t.path, set: { [t.field]: answer! } }))),
+          message: 'Gespeichert',
+        };
+      case 'stale': {
+        const set: Record<string, string> = { aktualisiert: today };
+        if (action === 'paused' || action === 'done') set.status = staleStatus(action, t.english);
+        const msg = action === 'active' ? 'Notiert: läuft weiter' : action === 'paused' ? 'Pausiert' : 'Abgeschlossen';
+        return { ...(await afterWrite(await updateFrontmatter(w, { path: t.path, set }))), message: msg };
+      }
+    }
+  }
   const readIcs = createIcsCache(vaultPath);
   const calendarDir = options.calendarDir ?? 'outputs/kalender';
 
@@ -323,8 +398,10 @@ export function createVault(options: VaultOptions): Vault {
     tasks: (opts) => index.tasks(opts),
     stats,
     graph: () => index.graph(),
-    projects: () => buildProjects(index.typed(['project']), allTasks()),
-    courses: () => buildCourses(index.typed(['course']), allTasks()),
+    projects,
+    courses,
+    questions,
+    answerQuestion,
     goals() {
       const detail = index.detail(goalsPath);
       return {
@@ -351,7 +428,7 @@ export function createVault(options: VaultOptions): Vault {
           emit({ kind: 'error', message: `Kalender nicht lesbar (${file.path}): ${String(err)}` });
         }
       }
-      const deadlines = deadlineEvents(allTasks(), buildCourses(index.typed(['course']), allTasks()), range);
+      const deadlines = deadlineEvents(allTasks(), courses(), range);
       events.push(...deadlines);
       sources.push({ id: 'frist', label: 'Fristen aus Aufgaben und Kursen', count: deadlines.length });
       events.sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'de'));
@@ -361,6 +438,8 @@ export function createVault(options: VaultOptions): Vault {
     updateTask: async (update) => afterWrite(await updateTask(needWriter().writer, update, timeZone)),
     updateFrontmatter: async (update) => afterWrite(await updateFrontmatter(needWriter().writer, update)),
     createTask: async (task) => afterWrite(await createTableTask(needWriter().writer, task)),
+    rescheduleTask: async (input) => afterWrite(await rescheduleTask(needWriter().writer, input)),
+    addCourseResult: async (input) => afterWrite(await addCourseResult(needWriter().writer, input)),
     taskRegisterPath: () => index.list().find((n) => n.kind === 'aufgabenregister')?.path ?? null,
     history: (limit) => needWriter().history.log(limit),
     subscribe(listener) {
