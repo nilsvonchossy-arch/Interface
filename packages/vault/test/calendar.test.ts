@@ -106,6 +106,7 @@ describe('deadlineEvents', () => {
           title: 'Statistik – LV 1 – WS',
           semester: null,
           ects: null,
+          results: [],
           grade: null,
           code: null,
           openTasks: [],

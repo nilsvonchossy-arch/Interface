@@ -266,6 +266,7 @@ export function createTools(ctx: ToolContext): BetaRunnableTool[] {
           ects: c.ects,
           grade: c.grade,
           dates: c.dates.map((d) => ({ label: d.label, date: d.date })),
+          results: c.results,
           openTasks: c.openTasks.map((t) => ({ ...(t.id ? { id: t.id } : {}), text: t.text, due: t.due ?? null })),
           note: c.path,
         })),

@@ -40,6 +40,8 @@ export interface Task {
   /** Nur Tabelle: Status-Zelle im Original und ihre Spalte (für das Zurückschreiben). */
   statusText?: string;
   statusCol?: number;
+  /** Nur Tabelle: Spalte der Frist (für „Neue Frist“). */
+  dueCol?: number;
 }
 
 export interface Link {

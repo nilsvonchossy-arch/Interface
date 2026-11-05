@@ -1,8 +1,9 @@
 'use client';
 
-import type { GoalNoteView, GoalSection, GoalsFile } from '@cortex/vault';
+import type { GoalNoteView, GoalSection, GoalsFile, Question } from '@cortex/vault';
 import { ArrowUpRight, FileText, Target } from 'lucide-react';
 import Link from 'next/link';
+import { Nachfragen } from '@/components/questions/nachfragen';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -17,7 +18,17 @@ const HORIZON_LABEL: Record<string, string> = { quarter: 'Quartal', year: 'Jahr'
 // Reihenfolge: das Nächstliegende zuerst, die Vision am Ende.
 const SECTION_ORDER: (GoalSection['horizon'] | 'other')[] = ['quarter', 'semester', 'year', 'years', 'vision', 'other'];
 
-export function GoalsView({ initial, goalsPath, isDemo }: { initial: Data; goalsPath: string; isDemo: boolean }) {
+export function GoalsView({
+  initial,
+  initialQuestions,
+  goalsPath,
+  isDemo,
+}: {
+  initial: Data;
+  initialQuestions: Question[];
+  goalsPath: string;
+  isDemo: boolean;
+}) {
   const { data } = useVaultData<Data>('/api/views/goals', initial);
   const { file, notes } = data;
   const sections = file
@@ -34,6 +45,8 @@ export function GoalsView({ initial, goalsPath, isDemo }: { initial: Data; goals
       >
         {isDemo && <Chip tone="warning">Demo-Vault</Chip>}
       </PageHeader>
+
+      <Nachfragen screen="/ziele" initial={initialQuestions} />
 
       {file && file.filled === 0 && (
         <Card index={index++}>

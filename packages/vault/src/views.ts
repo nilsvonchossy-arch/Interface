@@ -2,6 +2,7 @@
 // damit sie ohne Dateisystem testbar sind.
 
 import { frontmatterLinks } from './links';
+import { finalGrade, type CourseResult } from './results';
 import { projectStatus, type ProjectStatus } from './typemap';
 import type { Frontmatter, NoteSummary, TaskRow } from './types';
 
@@ -40,6 +41,8 @@ export interface ProjectView {
   doneTasks: number;
   issues: string[];
   mtime: number;
+  /** Frontmatter aktualisiert/updated (JJJJ-MM-TT), falls gesetzt */
+  updated: string | null;
 }
 
 /** Aufgaben gehören zu einem Projekt, wenn sie in seiner Notiz stehen oder seine ID in der Bereich-Spalte tragen. */
@@ -78,6 +81,7 @@ export function buildProjects(notes: TypedNote[], tasks: TaskRow[]): ProjectView
         doneTasks: mine.filter((t) => t.status === 'done').length,
         issues: n.issues,
         mtime: n.mtime,
+        updated: (str(fm.aktualisiert) ?? str(fm.updated) ?? str(fm.geaendert))?.slice(0, 10) ?? null,
       };
     });
 }
@@ -102,6 +106,8 @@ export interface CourseView {
   code: string | null;
   dates: CourseDate[];
   openTasks: TaskRow[];
+  /** Ergebnisse aus der Tabelle „Ergebnisse“ in der Kursnotiz */
+  results: CourseResult[];
   tags: string[];
   issues: string[];
 }
@@ -142,12 +148,17 @@ export function courseDates(fm: Frontmatter): CourseDate[] {
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label, 'de'));
 }
 
-export function buildCourses(notes: TypedNote[], tasks: TaskRow[]): CourseView[] {
+export function buildCourses(
+  notes: TypedNote[],
+  tasks: TaskRow[],
+  resultsOf: (path: string) => CourseResult[] = () => [],
+): CourseView[] {
   return notes
     .filter((n) => n.type === 'course')
     .map((n) => {
       const fm = n.frontmatter;
-      const grade = fm.grade ?? fm.note;
+      const results = resultsOf(n.path);
+      const grade = fm.grade ?? fm.note ?? finalGrade(results);
       return {
         path: n.path,
         title: n.title,
@@ -157,6 +168,7 @@ export function buildCourses(notes: TypedNote[], tasks: TaskRow[]): CourseView[]
         code: str(fm.lv_nummer) ?? str(fm.lv) ?? (num(fm.lv_nummer) !== null ? String(fm.lv_nummer) : null),
         dates: courseDates(fm),
         openTasks: tasks.filter((t) => t.path === n.path && OPEN.has(t.status)).sort(byDue),
+        results,
         tags: n.tags,
         issues: n.issues,
       };
