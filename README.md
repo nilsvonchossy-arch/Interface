@@ -15,7 +15,8 @@ siehst, und zeigt dir per Text oder Stimme Charts, Bilder und Videos.
 | 0 | Fundament: Monorepo, Vault-Index, `/brain` live | ✅ umgesetzt, Gate-Test grün |
 | 1 | Design System und App-Shell: Tokens, Komponenten, Styleguide `/design`, Sidebar, KI-Dock (Platzhalter), Befehlspalette, Heute-Screen mit Beispieldaten; Look und Bewegung nach der Design-Vorlage ([docs/DESIGN.md](docs/DESIGN.md)) | ✅ umgesetzt, Gate geprüft (Screenshots in [docs/screens/design-v18](docs/screens/design-v18), axe ohne Fehler, Lighthouse 90–93) |
 | 2 | Vault-Module: eigene Typwerte (`typ:`), Aufgabentabellen, Screens Projekte, Todos, Ziele, Uni, Brain-Graph, Abhaken mit `writeNote()` und Git-Historie | ✅ umgesetzt, Gate mit dem echten Vault geprüft (5.11.: Abhaken schreibt die Tabelle und committet) |
-| 3–8 | Kalender und GitHub, KI-Kern, Visualisierungen, Agenten, Stimme, Betrieb | offen |
+| 3 | Kalender und GitHub: Kalender-Screen (Woche, Monat) aus der .ics des Vaults und Fristen, Heute mit echten Terminen und Aufgaben, Projektkarten mit Commits und Issues | 🟡 umgesetzt, Gate prüfst du (siehe UEBERGABE) |
+| 4–8 | KI-Kern, Visualisierungen, Agenten, Stimme, Betrieb | offen |
 
 ## Starten
 

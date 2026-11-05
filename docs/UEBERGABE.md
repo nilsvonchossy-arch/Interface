@@ -9,7 +9,8 @@ echten Vault aus Dropbox.
 |---|---|---|
 | Phase 0: Monorepo, Vault-Index, `/brain` live | `main` (PR #1) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
-| Phase 2: Vault-Module | Branch `phase-2` | fertig, Gate mit echtem Vault geprüft (5.11.) |
+| Phase 2: Vault-Module | PR #4 (`phase-2` → `main`) | fertig, Gate mit echtem Vault geprüft (5.11.) |
+| Phase 3: Kalender und GitHub | Branch `phase-3` (von `phase-2`) | umgesetzt, Gate-Abnahme durch den Nutzer offen |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
@@ -41,21 +42,30 @@ echten Vault aus Dropbox.
 - D10 ✅: Git-Historie in `.cortex-history/` außerhalb des Vaults, ohne Datei im Vault.
 - Weiter gültig: Cortex auf dem PC, Zugang von iPad/Handy erst Phase 8 (A6), hell als Standard, `CORTEX_CLAUDE_KEY`.
 
+## Phase 3 (5.11.)
+
+- Kalender: neueste `.ics` aus `outputs/kalender/` (derzeit `2026-10-19-14/Mein-Gehirn-Kalender-WS2026.ics`,
+  Stand 20.10., 430 Termine bis 31.01.2027) plus Fristen aus Aufgaben und Kursen. Kein Google OAuth (K1).
+- GitHub über die `gh`-Anmeldung; P0005 hat jetzt `repo: nilsvonchossy-arch/Interface` (Commit in der Historie).
+- Gate selbst prüfen: `/kalender` zeigt diese Woche mit deinen Terminen, `/` (Heute) die Termine von heute und den
+  nächsten Termin, `/projekte` bei P0005 den letzten Commit und die offenen Issues.
+
 ## Noch offen
 
-1. Vorschläge, die auf den Nutzer warten: M8 (Bewerbung/Tagesnotizen), M12 (JavaScript verkleinern), D3 (Note erst
-   nach Semesterende), D4, A7 (Schutz-Hook).
+1. Vorschläge, die auf den Nutzer warten: K3 (Termine aus den Planungstabellen), G3 (P0005 auf aktiv), B1
+   (Produktionsmodus für den Alltag), M8, M12, D3, D4, A7.
 2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
 3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
    (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.
-4. PR #3 mergen, dann den Phase-2-PR. Nächste Phase: 3 (Kalender und GitHub) mit `/phase 3`.
+4. PR #3, dann #4 mergen, danach den Phase-3-PR. Nächste Phase: 4 (KI-Kern) mit `/phase 4`; vorher A2–A4 klären.
 
 ## Hinweise für die Arbeit auf diesem PC
 
 - Installieren: `pnpm install --ignore-scripts` und `pnpm rebuild esbuild sharp unrs-resolver` (better-sqlite3 hat
   das Windows-Paket schon, node-gyp würde sonst Python verlangen). pnpm genau 10.28.0.
 - `git config core.autocrlf false` ist im Repo gesetzt. Git-Autor lokal `Claude <noreply@anthropic.com>`.
-- `pnpm e2e` startet einen eigenen Dev-Server mit eigenem Build-Ordner `.next-e2e`, `pnpm dev` darf weiterlaufen.
+- `pnpm e2e` startet einen eigenen Dev-Server mit eigenem, jedes Mal geleertem Build-Ordner `.next-e2e`; `pnpm dev`
+  darf weiterlaufen. Nach neuen oder entfernten Routen `pnpm dev` mit gelöschtem `apps/web/.next` neu starten.
   Lädt der Dev-Server Seiten in einer Schleife neu („HMR hash mismatch“): beenden, `apps/web/.next` löschen, neu
   starten. Das passierte am 5.11. dreimal, Ursache war ein zweiter Next-Prozess im selben `.next`.
 - Der Dev-Server hält den Vault-Dienst in `globalThis`; ändert sich dessen Schnittstelle, `SERVICE_VERSION` in

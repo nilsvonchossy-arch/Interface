@@ -10,6 +10,8 @@ export interface HeuteEvent {
   title: string;
   place?: string;
   kind: 'uni' | 'privat' | 'projekt';
+  /** Kategorie aus dem Kalender, z. B. „Uni-Reserve“ (echte Daten). */
+  category?: string;
 }
 
 export interface HeuteTask {
@@ -61,18 +63,22 @@ export interface HeuteData {
   focus: {
     title: string;
     status: string;
-    repo: string;
-    nextAction: string;
-    due: string;
-    goal: string;
-    progress: number;
+    repo: string | null;
+    nextAction: string | null;
+    due: string | null;
+    goal: string | null;
+    progress: number | null;
     commits: { message: string; ago: string }[];
-    openIssues: number;
-  };
+    openIssues: number | null;
+    /** Notiz im Vault (echte Daten) */
+    path?: string;
+  } | null;
   agents: HeuteAgent[];
+  /** Welche Teile echte Daten sind (Phase 3); der Rest bleibt als Beispieldaten markiert. */
+  real: { events: boolean; tasks: boolean; focus: boolean };
 }
 
-function viennaParts(date: Date) {
+export function viennaParts(date: Date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
       timeZone: TIME_ZONE,
@@ -93,13 +99,13 @@ function viennaParts(date: Date) {
   };
 }
 
-function addDays(iso: string, days: number): string {
+export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-function isoWeek(iso: string): number {
+export function isoWeek(iso: string): number {
   const d = new Date(`${iso}T12:00:00Z`);
   const day = (d.getUTCDay() + 6) % 7;
   d.setUTCDate(d.getUTCDate() - day + 3);
@@ -107,7 +113,7 @@ function isoWeek(iso: string): number {
   return 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
 }
 
-function weekday(iso: string): string {
+export function weekday(iso: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString('de-AT', { weekday: 'long', timeZone: 'UTC' });
 }
 
@@ -234,6 +240,7 @@ export function buildHeute(now = new Date()): HeuteData {
       ],
       openIssues: 0,
     },
+    real: { events: false, tasks: false, focus: false },
     agents: [
       {
         id: 'jobfinder',

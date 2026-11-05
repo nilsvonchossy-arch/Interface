@@ -82,6 +82,20 @@ oder abbrechen, localhost funktioniert in beiden Fällen. Beenden mit `Strg + C`
 2. In Obsidian eine Notiz ändern oder anlegen: Sie erscheint im Brain ohne Neuladen und leuchtet kurz auf.
 3. Unter „Ohne Typ“ und „Aufräumen“ siehst du, wie viele Notizen noch keinen `type:` haben. Das ordnen wir in Phase 2.
 
+## 7. GitHub und Kalender (ab Phase 3)
+
+- **Kalender:** nichts zu tun. Cortex liest den Kalender, den dein Gehirn unter `outputs/kalender/` als `.ics` ablegt
+  (immer die neueste Fassung), und die Fristen aus deinen Aufgaben.
+- **GitHub:** Ist `gh auth login` erledigt, nutzt Cortex diese Anmeldung. Sicherer ist ein eigenes Token, das nur
+  lesen darf:
+  1. github.com → rechts oben dein Bild → **Settings** → ganz unten **Developer settings** → **Personal access
+     tokens** → **Fine-grained tokens** → **Generate new token**.
+  2. Name „Cortex“, Ablauf z. B. 1 Jahr, **Repository access: All repositories**.
+  3. Unter **Repository permissions**: **Contents**, **Issues**, **Metadata** und **Pull requests** jeweils auf
+     **Read-only**. Sonst nichts.
+  4. **Generate token**, den Code kopieren und in `.env` als `CORTEX_GITHUB_TOKEN=…` eintragen, `pnpm dev` neu
+     starten.
+
 ## Wenn etwas hakt
 
 | Meldung | Lösung |

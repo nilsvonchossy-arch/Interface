@@ -55,7 +55,7 @@ export class VaultNotFoundError extends Error {
 const holder = globalThis as unknown as { __cortexVault?: { key: string; promise: Promise<Vault> } };
 
 // Erhöhen, wenn sich die Schnittstelle des Vault-Service ändert: Im Dev-Modus wird der alte Dienst dann ersetzt.
-const SERVICE_VERSION = 3;
+const SERVICE_VERSION = 4;
 
 export function getVault(): Promise<Vault> {
   const cfg = vaultConfig();
@@ -74,6 +74,7 @@ export function getVault(): Promise<Vault> {
       historyDir: cfg.historyDir,
       goalsPath: process.env.CORTEX_GOALS_PATH?.trim() || 'me/ziele.md',
       timeZone: TIME_ZONE,
+      calendarDir: process.env.CORTEX_CALENDAR_DIR?.trim() || 'outputs/kalender',
       polling: process.env.CORTEX_WATCH_POLLING === '1',
     });
     await vault.ready;

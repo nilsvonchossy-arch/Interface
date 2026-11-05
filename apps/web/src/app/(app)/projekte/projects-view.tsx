@@ -1,16 +1,17 @@
 'use client';
 
 import type { ProjectStatus, ProjectView } from '@cortex/vault';
-import { CircleDashed, CornerDownRight, FolderKanban, GitBranch } from 'lucide-react';
+import { CircleDashed, CornerDownRight, FolderKanban, GitBranch, GitCommitHorizontal, Lock } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge, Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { brainHref, daysUntil, formatDay, relativeDay, todayIso } from '@/lib/format';
+import { brainHref, daysUntil, formatDay, relativeDay, relativeTime, todayIso } from '@/lib/format';
+import type { RepoStatus, RepoSummary } from '@/lib/github';
 import { useVaultData } from '@/lib/use-vault-data';
 import { cn } from '@/lib/utils';
 
@@ -24,9 +25,33 @@ const COLUMNS: { status: ProjectStatus | null; label: string; dot: string }[] = 
 
 type Mode = 'board' | 'liste';
 
+interface GitHubData {
+  connected: boolean;
+  repos: RepoStatus[];
+  others: RepoSummary[];
+  errors: string[];
+}
+
+/** GitHub-Daten nach dem ersten Anzeigen laden (der Server speichert sie 10 Minuten zwischen). */
+function useGitHub(): GitHubData | null {
+  const [data, setData] = useState<GitHubData | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/api/github', { signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<GitHubData>) : null))
+      .then((d) => d && setData(d))
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
+  return data;
+}
+
 export function ProjectsView({ initialProjects, isDemo }: { initialProjects: ProjectView[]; isDemo: boolean }) {
   const { data } = useVaultData<{ projects: ProjectView[] }>('/api/views/projects', { projects: initialProjects });
   const [mode, setMode] = useState<Mode>('board');
+  const github = useGitHub();
+  const repoOf = (p: ProjectView) =>
+    p.repo ? github?.repos.find((r) => r.fullName.toLowerCase() === p.repo!.toLowerCase()) : undefined;
   const projects = data.projects;
   const active = projects.filter((p) => p.status === 'active').length;
   const columns = COLUMNS.map((c) => ({ ...c, items: projects.filter((p) => p.status === c.status) })).filter(
@@ -72,7 +97,7 @@ export function ProjectsView({ initialProjects, isDemo }: { initialProjects: Pro
                 {col.items.length === 0 ? (
                   <p className="rounded-tile bg-surface-2 px-4 py-3 text-xs text-fg-3">Keine Projekte</p>
                 ) : (
-                  col.items.map((p) => <ProjectTile key={p.path} project={p} />)
+                  col.items.map((p) => <ProjectTile key={p.path} project={p} repo={repoOf(p)} />)
                 )}
               </CardContent>
             </Card>
@@ -81,10 +106,12 @@ export function ProjectsView({ initialProjects, isDemo }: { initialProjects: Pro
       ) : (
         <Card index={0}>
           <CardContent className="px-2 py-2">
-            <ProjectTable projects={projects} />
+            <ProjectTable projects={projects} repoOf={repoOf} />
           </CardContent>
         </Card>
       )}
+
+      {github && (github.others.length > 0 || github.errors.length > 0) && <GitHubCard data={github} index={5} />}
     </PageScroll>
   );
 }
@@ -106,7 +133,7 @@ function shortTitle(p: ProjectView): string {
   return rest || p.title;
 }
 
-function ProjectTile({ project: p }: { project: ProjectView }) {
+function ProjectTile({ project: p, repo }: { project: ProjectView; repo: RepoStatus | undefined }) {
   return (
     <Link
       href={brainHref(p.path)}
@@ -136,6 +163,12 @@ function ProjectTile({ project: p }: { project: ProjectView }) {
           <span className="flex items-center gap-1">
             <GitBranch className="size-3" aria-hidden />
             {p.repo.split('/')[1]}
+            {repo && (
+              <>
+                {' '}
+                · {repo.openIssues} {repo.openIssues === 1 ? 'Issue' : 'Issues'}
+              </>
+            )}
           </span>
         )}
         {p.issues.length > 0 && (
@@ -144,13 +177,20 @@ function ProjectTile({ project: p }: { project: ProjectView }) {
           </span>
         )}
       </div>
+      {repo?.commits[0] && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-fg-3" data-testid="project-commit">
+          <GitCommitHorizontal className="size-3 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-fg-2">{repo.commits[0].message}</span>
+          <CommitAge date={repo.commits[0].date} />
+        </p>
+      )}
     </Link>
   );
 }
 
 const STATUS_LABEL: Record<ProjectStatus, string> = { active: 'Aktiv', idea: 'Idee', paused: 'Pausiert', done: 'Fertig' };
 
-function ProjectTable({ projects }: { projects: ProjectView[] }) {
+function ProjectTable({ projects, repoOf }: { projects: ProjectView[]; repoOf: (p: ProjectView) => RepoStatus | undefined }) {
   return (
     <Table>
       <TableHeader>
@@ -159,6 +199,7 @@ function ProjectTable({ projects }: { projects: ProjectView[] }) {
           <TableHead>Status</TableHead>
           <TableHead className="hidden @3xl:table-cell">Nächster Schritt</TableHead>
           <TableHead>Frist</TableHead>
+          <TableHead className="hidden @4xl:table-cell">Letzter Commit</TableHead>
           <TableHead className="text-right">Offen</TableHead>
         </TableRow>
       </TableHeader>
@@ -176,10 +217,68 @@ function ProjectTable({ projects }: { projects: ProjectView[] }) {
             </TableCell>
             <TableCell className="hidden max-w-[22rem] truncate text-fg-2 @3xl:table-cell">{p.next?.text ?? '–'}</TableCell>
             <TableCell className="text-xs whitespace-nowrap">{p.due ? <DueLabel due={p.due} /> : '–'}</TableCell>
+            <TableCell className="hidden max-w-[16rem] truncate text-xs text-fg-2 @4xl:table-cell">
+              {repoOf(p)?.commits[0]?.message ?? p.repo ?? '–'}
+            </TableCell>
             <TableCell className="tabular text-right">{p.openTasks}</TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function CommitAge({ date }: { date: string }) {
+  // Erst im Browser ausrechnen, sonst weichen Server- und Browser-HTML um Sekunden ab.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setNow(Date.now()), 0);
+    return () => clearTimeout(t);
+  }, []);
+  return <span className="shrink-0">{now !== null && date ? relativeTime(Date.parse(date), now) : ''}</span>;
+}
+
+/** Eigene Repos ohne Projektnotiz und Verbindungsprobleme. */
+function GitHubCard({ data, index }: { data: GitHubData; index: number }) {
+  return (
+    <Card index={index} aria-label="GitHub" className="mt-5">
+      <CardHeader>
+        <CardTitle>
+          <GitBranch /> GitHub
+        </CardTitle>
+        <CardAction>
+          <span className="text-xs text-fg-3">Repos ohne Projektnotiz</span>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="pt-2 pb-5">
+        {data.errors.length > 0 && (
+          <p className="mb-3 rounded-tile bg-surface-2 px-4 py-3 text-xs text-warning-fg">{data.errors.join(' · ')}</p>
+        )}
+        <ul className="grid gap-2 @3xl:grid-cols-2" data-testid="github-others">
+          {data.others.map((r) => (
+            <li key={r.fullName}>
+              <a
+                href={r.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 rounded-tile bg-surface-2 px-4 py-3 transition-colors duration-150 hover:bg-line"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-medium">
+                    {r.fullName.split('/')[1]}
+                    {r.private && <Lock className="size-3 text-fg-3" aria-label="privat" />}
+                  </span>
+                  {r.description && <span className="block truncate text-xs text-fg-3">{r.description}</span>}
+                </span>
+                <span className="shrink-0 text-right text-xs text-fg-3">
+                  {r.pushedAt && <CommitAge date={r.pushedAt} />}
+                  {r.openIssuesAndPulls > 0 && <span className="block">{r.openIssuesAndPulls} offen</span>}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

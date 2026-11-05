@@ -276,3 +276,29 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   später laden. Eigene Aufgabe, nicht Teil von Phase 2.
 - Windows-Hinweis Lighthouse: Das Chromium von Playwright lässt sich auf diesem PC nicht als volles Chrome starten
   (`spawn UNKNOWN`), Lighthouse läuft deshalb mit Microsoft Edge.
+
+## 9. Phase 3: Kalender und GitHub (5.11.2026)
+
+- **K1 ✅ Kalender aus dem Vault statt Google OAuth** (Entscheidung 5.11.: „Nur Gehirn-Kalender“). Abweichung vom
+  Plan: kein Google Calendar, kein iCloud, keine Google Cloud Console. Der Vault erzeugt seinen Kalender selbst
+  (`outputs/kalender/<lauf>/Mein-Gehirn-Kalender-WS2026.ics`, Uni, Sport, Cyber, Wege, Fristen); Cortex liest die
+  neueste Fassung (Ordnername absteigend) mit `ical.js` (Zeitzonen, Wiederholungen). Dazu Fristen aus offenen
+  Aufgaben und Kursterminen. Nichts verlässt den PC. Ordner einstellbar über `CORTEX_CALENDAR_DIR`.
+- **K2 💡 Weitere Kalender** (Canvas-Feed der WU, Google, iCloud) gingen über ICS-Links mit demselben Parser.
+  Termine *anlegen* (Phase 4, `create_event`) bräuchte dann doch OAuth oder einen Eintrag in der Vault-Planung.
+- **K3 🟡 Kalender veraltet?** Die neueste .ics ist vom 19./20.10. Die verbindlichen Termine stehen laut Vault-Regeln
+  in `planung/alltag.md` und `planung/semester.md` (Tabellen). Vorschlag: Cortex zeigt den Stand der .ics
+  deutlich an (umgesetzt: Fußzeile im Kalender) und liest später die Tabellen direkt, statt auf eine neue .ics zu
+  warten.
+- **G1 ✅ GitHub über die vorhandene `gh`-Anmeldung** (Entscheidung 5.11.). `CORTEX_GITHUB_TOKEN` hat Vorrang,
+  wenn gesetzt. Nur lesende Aufrufe, Antworten 10 Minuten zwischengespeichert, das Token verlässt nie den Server.
+- **G2 ✅ P0005 ↔ `nilsvonchossy-arch/Interface`** per `repo:` im Frontmatter (mit Commit). Die übrigen Repos
+  zeigt der Projekte-Screen im Bereich „GitHub“, ohne neue Notizen.
+- **G3 🟡 P0005 steht auf `geplant`**, obwohl Cortex gerade gebaut wird. Auf `aktiv` setzen? (Dann ist es auch
+  das Fokusprojekt auf Heute.)
+- **H1 ✅ Heute mit echten Daten:** Termine heute, nächster Termin, Wochenleiste, fällige Aufgaben, offene Aufgaben
+  (Kennzahl), Fokusprojekt mit Commits. Weiter Beispieldaten (einzeln markiert): Top 3, Quartalsziele,
+  Bewerbungen, Tagesbriefing und Agenten (Phase 6).
+- **B1 🟡 Für den Alltag den Produktionsmodus nutzen.** Im Dev-Modus bringen neue oder entfernte Routen den
+  Turbopack-Cache durcheinander (Neuladeschleife, heute dreimal). `pnpm build` und dann `pnpm start` ist
+  stabil und schneller; nach jedem Update neu bauen. Vorschlag: ein Befehl `pnpm cortex`, der baut und startet.

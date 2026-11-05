@@ -13,7 +13,10 @@ der Plan.
   Indikator, Seitenwechsel mit Blur-to-Sharp, Intro beim ersten Laden. Alles in [docs/DESIGN.md](docs/DESIGN.md).
 - Phase 2 (Vault-Module, Branch `phase-2`): eigene Typwerte des Vaults (`typ:`), Aufgabentabellen, Ziele-Datei,
   Screens Projekte, Todos, Ziele, Uni, Brain-Graph, Abhaken über `writeNote()` mit Git-Historie. Gate mit dem
-  echten Vault geprüft (5.11.). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  echten Vault geprüft (5.11.).
+- Phase 3 (Kalender und GitHub, Branch `phase-3`): Kalender aus der neuesten .ics im Vault (`outputs/kalender`)
+  plus Fristen, Kalender-Screen Woche/Monat, Heute mit echten Terminen, Aufgaben und Fokusprojekt, GitHub-Status
+  über `gh`-Anmeldung oder `CORTEX_GITHUB_TOKEN`. Kein Google OAuth (Nutzer nutzt nur den Gehirn-Kalender). Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -27,7 +30,7 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 
 ## Aufbau
 
-- `packages/vault`: `frontmatter.ts` (einzelne Felder setzen), `parse.ts` (Frontmatter, Titel, Tags inkl. `bereich`, Links, Aufgaben), `typemap.ts`
+- `packages/vault`: `calendar.ts` (ICS mit ical.js, neueste .ics im Vault, Fristen), `frontmatter.ts` (einzelne Felder setzen), `parse.ts` (Frontmatter, Titel, Tags inkl. `bereich`, Links, Aufgaben), `typemap.ts`
   (`type:`/`typ:` → Cortex-Typ, deutsche Status), `tasks.ts` (Obsidian Tasks und Dataview), `table-tasks.ts`
   (Aufgaben aus Markdown-Tabellen), `goals.ts` (Ziele-Datei), `views.ts` (Projekte, Kurse, Ziele),
   `schema.ts` (Pflichtfelder je Typ mit Zod, „Aufräumen“), `ignore.ts` (`.cortexignore`), `indexer.ts`
@@ -46,7 +49,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
     Screens halten ihre Daten mit `src/lib/use-vault-data.ts` live (lädt bei jedem Vault-Ereignis nach).
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
     `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
-    hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/events` (SSE).
+    hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE).
+    GitHub in `src/lib/github.ts` (nur Server, 10 Min. Cache, `CORTEX_GITHUB=mock` für Tests). Heute aus echten
+    Daten über `src/lib/heute.ts`, der Rest bleibt Beispiel aus `src/mocks/heute.ts`.
   - Tests in `apps/web/e2e/` (Playwright, axe). Screenshots über das Projekt `screens`.
 - `demo-vault/`: frei erfundene Daten. Gilt, wenn `VAULT_PATH` fehlt.
 - Index liegt in `.cortex/` (gitignored, nie im Vault, jederzeit löschbar). Git-Historie der Schreibvorgänge in
@@ -89,5 +94,5 @@ Lighthouse ab 90.
 
 Node ≥ 22.22 (chokidar 6; auf dem PC läuft 26), pnpm 10.28 (`packageManager`), TypeScript 6 (nicht 7: typescript-eslint unterstützt 7 noch nicht),
 ESLint 9 (eslint-config-next), Next.js 16.4, Tailwind 4, Zod 4, better-sqlite3 13, Playwright 1.63,
-cmdk 1, next-themes, Zustand 5, Prettier 3, d3-force 3 (nur Graph, nachgeladen). Keine Animationsbibliothek:
+cmdk 1, next-themes, Zustand 5, Prettier 3, d3-force 3 (nur Graph, nachgeladen), ical.js 2 (nur Server). Keine Animationsbibliothek:
 Bewegung läuft über CSS.
