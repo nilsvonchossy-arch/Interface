@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "cortex": "node scripts/cortex.mjs",
     "dev": "pnpm --filter @cortex/web dev",
     "build": "pnpm --filter @cortex/web build",
     "start": "pnpm --filter @cortex/web start",

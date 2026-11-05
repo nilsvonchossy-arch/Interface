@@ -10,7 +10,7 @@ echten Vault aus Dropbox.
 | Phase 0: Monorepo, Vault-Index, `/brain` live | `main` (PR #1) | fertig, Gate mit echtem Vault geprüft (5.11.) |
 | Phase 1: Design System, App-Shell, Heute-Screen | PR #2 nach `phase-0`, PR #3 `phase-0` → `main` | fertig; PR #3 wartet auf Merge |
 | Phase 2: Vault-Module | PR #4 (`phase-2` → `main`) | fertig, Gate mit echtem Vault geprüft (5.11.) |
-| Phase 3: Kalender und GitHub | Branch `phase-3` (von `phase-2`) | umgesetzt, Gate-Abnahme durch den Nutzer offen |
+| Phase 3: Kalender und GitHub | PR #5 (`phase-3` → `phase-2`) | fertig, Gate vom Nutzer abgenommen (5.11.) |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
@@ -52,8 +52,8 @@ echten Vault aus Dropbox.
 
 ## Noch offen
 
-1. Vorschläge, die auf den Nutzer warten: K3 (Termine aus den Planungstabellen), G3 (P0005 auf aktiv), B1
-   (Produktionsmodus für den Alltag), M8, M12, D3, D4, A7.
+1. Vorschläge, die auf den Nutzer warten: M8, M12, D3, D4, A7. Beschlossen, aber noch nicht gebaut: K3 (Termine
+   direkt aus den Planungstabellen). Alltag: `pnpm cortex` (B1).
 2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
 3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
    (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.

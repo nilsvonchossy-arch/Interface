@@ -15,7 +15,7 @@ siehst, und zeigt dir per Text oder Stimme Charts, Bilder und Videos.
 | 0 | Fundament: Monorepo, Vault-Index, `/brain` live | ✅ umgesetzt, Gate-Test grün |
 | 1 | Design System und App-Shell: Tokens, Komponenten, Styleguide `/design`, Sidebar, KI-Dock (Platzhalter), Befehlspalette, Heute-Screen mit Beispieldaten; Look und Bewegung nach der Design-Vorlage ([docs/DESIGN.md](docs/DESIGN.md)) | ✅ umgesetzt, Gate geprüft (Screenshots in [docs/screens/design-v18](docs/screens/design-v18), axe ohne Fehler, Lighthouse 90–93) |
 | 2 | Vault-Module: eigene Typwerte (`typ:`), Aufgabentabellen, Screens Projekte, Todos, Ziele, Uni, Brain-Graph, Abhaken mit `writeNote()` und Git-Historie | ✅ umgesetzt, Gate mit dem echten Vault geprüft (5.11.: Abhaken schreibt die Tabelle und committet) |
-| 3 | Kalender und GitHub: Kalender-Screen (Woche, Monat) aus der .ics des Vaults und Fristen, Heute mit echten Terminen und Aufgaben, Projektkarten mit Commits und Issues | 🟡 umgesetzt, Gate prüfst du (siehe UEBERGABE) |
+| 3 | Kalender und GitHub: Kalender-Screen (Woche, Monat) aus der .ics des Vaults und Fristen, Heute mit echten Terminen und Aufgaben, Projektkarten mit Commits und Issues | ✅ umgesetzt, Gate vom Nutzer abgenommen (5.11.) |
 | 4–8 | KI-Kern, Visualisierungen, Agenten, Stimme, Betrieb | offen |
 
 ## Starten
@@ -40,6 +40,7 @@ ins Brain. Im Brain erscheint eine in Obsidian geänderte Notiz ohne Neuladen.
 
 | Befehl | Zweck |
 |---|---|
+| `pnpm cortex` | Alltag: baut und startet Cortex stabil im Produktionsmodus (`--start` ohne neu zu bauen) |
 | `pnpm dev` | Entwicklungsserver |
 | `pnpm test` | Vitest: Parser, Index, Watcher, Aufgabentabellen, Schreiben mit Git |
 | `pnpm e2e` | Playwright auf einer Kopie des Demo-Vaults: Live-Liste, Befehlspalette, KI-Dock, Hell/Dunkel, Abhaken mit Commit, Phase-2-Screens, axe-Prüfung (einmalig `pnpm --filter @cortex/web exec playwright install chromium`) |

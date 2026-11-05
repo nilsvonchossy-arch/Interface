@@ -286,7 +286,7 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   Aufgaben und Kursterminen. Nichts verlässt den PC. Ordner einstellbar über `CORTEX_CALENDAR_DIR`.
 - **K2 💡 Weitere Kalender** (Canvas-Feed der WU, Google, iCloud) gingen über ICS-Links mit demselben Parser.
   Termine *anlegen* (Phase 4, `create_event`) bräuchte dann doch OAuth oder einen Eintrag in der Vault-Planung.
-- **K3 🟡 Kalender veraltet?** Die neueste .ics ist vom 19./20.10. Die verbindlichen Termine stehen laut Vault-Regeln
+- **K3 ✅ (für später) Kalender veraltet?** Die neueste .ics ist vom 19./20.10. Die verbindlichen Termine stehen laut Vault-Regeln
   in `planung/alltag.md` und `planung/semester.md` (Tabellen). Vorschlag: Cortex zeigt den Stand der .ics
   deutlich an (umgesetzt: Fußzeile im Kalender) und liest später die Tabellen direkt, statt auf eine neue .ics zu
   warten.
@@ -294,11 +294,11 @@ Freitext). Ziele gehören laut Vault-Regeln nach `me/ziele.md` (derzeit leere Vo
   wenn gesetzt. Nur lesende Aufrufe, Antworten 10 Minuten zwischengespeichert, das Token verlässt nie den Server.
 - **G2 ✅ P0005 ↔ `nilsvonchossy-arch/Interface`** per `repo:` im Frontmatter (mit Commit). Die übrigen Repos
   zeigt der Projekte-Screen im Bereich „GitHub“, ohne neue Notizen.
-- **G3 🟡 P0005 steht auf `geplant`**, obwohl Cortex gerade gebaut wird. Auf `aktiv` setzen? (Dann ist es auch
-  das Fokusprojekt auf Heute.)
+- **G3 ✅ P0005 auf `aktiv`** (Freigabe 5.11., mit Commit). Damit ist es das Fokusprojekt auf Heute.
 - **H1 ✅ Heute mit echten Daten:** Termine heute, nächster Termin, Wochenleiste, fällige Aufgaben, offene Aufgaben
   (Kennzahl), Fokusprojekt mit Commits. Weiter Beispieldaten (einzeln markiert): Top 3, Quartalsziele,
   Bewerbungen, Tagesbriefing und Agenten (Phase 6).
-- **B1 🟡 Für den Alltag den Produktionsmodus nutzen.** Im Dev-Modus bringen neue oder entfernte Routen den
+- **B1 ✅ Für den Alltag den Produktionsmodus nutzen** (umgesetzt: `pnpm cortex`). Im Dev-Modus bringen neue oder entfernte Routen den
   Turbopack-Cache durcheinander (Neuladeschleife, heute dreimal). `pnpm build` und dann `pnpm start` ist
-  stabil und schneller; nach jedem Update neu bauen. Vorschlag: ein Befehl `pnpm cortex`, der baut und startet.
+  stabil und schneller; nach jedem Update neu bauen. `pnpm cortex` baut in `.next-prod` und startet auf Port 3000;
+  `pnpm cortex --start` startet ohne neu zu bauen. Nicht gleichzeitig mit `pnpm dev` (beide wollen Port 3000).

@@ -108,7 +108,9 @@ oder abbrechen, localhost funktioniert in beiden Fällen. Beenden mit `Strg + C`
 | „Vault nicht gefunden“ in Cortex | Pfad in `.env` prüfen (Schrägstriche nach vorn, Anführungszeichen), `pnpm dev` neu starten |
 | Notizen fehlen oder kommen nicht live | Vault-Ordner in Dropbox „offline verfügbar“; sonst `CORTEX_WATCH_POLLING=1` in `.env` |
 
-Ab dem zweiten Mal reicht: PowerShell öffnen, `cd $HOME\Code\Interface`, `pnpm dev`.
+Ab dem zweiten Mal reicht: PowerShell öffnen, `cd $HOME\Code\Interface`, dann **`pnpm cortex`**. Das baut Cortex
+einmal (etwa eine Minute) und startet es stabil und schnell auf http://localhost:3000. Nach einem Update wieder
+`pnpm cortex`; ohne Update reicht `pnpm cortex --start`. `pnpm dev` ist nur zum Entwickeln gedacht.
 
 Ab Phase 2 schreibt Cortex in den Vault, wenn du in Cortex etwas tust (eine Aufgabe abhaken). Jede Änderung landet
 als Git-Commit in `.cortex-history\` im Code-Ordner. Diesen Ordner nicht löschen: Daraus lässt sich jede Änderung

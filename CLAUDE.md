@@ -22,7 +22,8 @@ der Plan.
 
 ```
 pnpm install
-pnpm dev        # http://localhost:3000
+pnpm cortex     # Alltag: Produktions-Build in .next-prod und Start (stabil)
+pnpm dev        # Entwicklung: http://localhost:3000
 pnpm typecheck | pnpm lint | pnpm test | pnpm e2e | pnpm build | pnpm format
 pnpm screens                              # Abnahme-Screenshots nach docs/screens/
 pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
