@@ -15,6 +15,7 @@ echten Vault aus Dropbox.
 | Phase 5: Live-Visualisierungen | Branch `phase-5` (PR → `nachfragen`) | gebaut, Gate mit gespielter KI bestanden, Yahoo echt getestet |
 | Phase 4: KI-Kern mit Text | PR #6 (`phase-4` → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
 | Phase 6: Agenten (Lagebild, Jobfinder) | Branch `phase-6` (PR → `phase-5`) | gebaut, mit Testdaten geprüft; jobs.db echt gelesen (370 Jobs) |
+| Phase 7: Stimme, Stufe 1 | Branch `phase-7` (PR → `phase-6`) | gebaut, mit gespielter Stimme und Test-KI geprüft; echte Abnahme am Ende mit Schlüssel |
 | Lagebild verbessern (eigenes Repo) | [Lagebild#1](https://github.com/nilsvonchossy-arch/Lagebild/pull/1) | offen, Checks grün; tägliche Folgen erst mit Secret im Lagebild-Repo |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
@@ -98,11 +99,15 @@ echten Vault aus Dropbox.
 2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
 3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
    (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.
-4. PRs in dieser Reihenfolge mergen: #3, #4, #5, #6, #7, #8, dann den Phase-6-PR. Nächste Phase: 7 (Stimme).
-6. Phase 6, Schritte des Nutzers: Secret `ANTHROPIC_API_KEY` im Lagebild-Repo (IDEEN.md LB4), Lagebild#1 mergen.
-   Agenten-Berichte schreibt Cortex beim Öffnen von `/agenten` nach `outputs/agenten/<agent>/`.
+4. PRs in dieser Reihenfolge mergen: #3, #4, #5, #6, #7, #8, #9 (Phase 6), dann den Phase-7-PR. Nächste Phase: 8
+   (Politur und Betrieb).
 5. Phase 4, noch offen: KI7 (`append_daily` u. a.), KI8 (Tageszusammenfassung mit Haiku), KI10 (Eval mit echten
-   Fragen, kostet etwas Geld), A4 (eigener Server für die Stimme, Phase 7).
+   Fragen, kostet etwas Geld).
+6. Phase 6: Lagebild#1 mergen. Agenten-Berichte schreibt Cortex beim Öffnen von `/agenten` nach
+   `outputs/agenten/<agent>/`.
+7. **Am Ende gesammelt (Wunsch des Nutzers, 6.11.): alle Schlüssel und die echte Abnahme.** `CORTEX_CLAUDE_KEY` in
+   `.env`; Secret `ANTHROPIC_API_KEY` im Lagebild-Repo (IDEEN.md LB4); Anbieter und Schlüssel für Stimme Stufe 2
+   (ST8, braucht A4). Danach Gate Phase 4 mit echter KI und Gate Phase 7 (1,5 s bis zur ersten Silbe, ST9) messen.
 
 ## Hinweise für die Arbeit auf diesem PC
 

@@ -29,8 +29,11 @@ der Plan.
 - Phase 6 (Agenten, Branch `phase-6`), zuerst Lagebild: eigener Bereich `/lagebild` mit eingebetteter Folge, Meldungskarten
   (Fakten, Quellen, Hintergrund) und „Nachfragen“ an die KI; Heute zeigt das echte Tagesbriefing. Agenten-Screen
   `/agenten` mit Lagebild und Jobfinder, Job-Board aus `jobs.db` (gemerkte Jobs als `typ: bewerbung`), Berichte je
-  Lauf in `outputs/agenten/<agent>/`, KI-Werkzeuge `list_jobs`, `agent_status`, `run_agent` (Vorschlag). Arbeit läuft
-  lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  Lauf in `outputs/agenten/<agent>/`, KI-Werkzeuge `list_jobs`, `agent_status`, `run_agent` (Vorschlag).
+- Phase 7 (Stimme, Stufe 1, Branch `phase-7`): Mikrofon im KI-Dock (halten = Push-to-talk, antippen = bis zur Pause),
+  Freisprechen mit Unterbrechen, Antwort satzweise vorgelesen, Latenz-Overlay. Web Speech API, kein Schlüssel nötig.
+  Stufe 2 (Streaming-Anbieter) und alle Schlüssel kommen am Ende (IDEEN.md Abschnitt 15). Arbeit läuft lokal auf dem
+  Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -67,6 +70,11 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   (erfundene Jobs, `CORTEX_AGENTS=mock`); Typen auch als `@cortex/agents/types` für den Browser. KI-Werkzeuge dazu
   in `packages/ai/src/agent-tools.ts`, Server-Teil `apps/web/src/lib/agents.ts`, API `/api/agents`, `/api/agents/run`,
   `/api/jobs`, Screen `agenten/`. Bewerbungen im Vault: `packages/vault/src/jobs.ts`.
+- `packages/voice`: Stimme ohne Abhängigkeiten (auch Browser): Schnittstellen `SpeechToText`/`TextToSpeech`,
+  `SentenceStream` (satzweise vorlesen), `speech-text.ts` (Markdown → vorlesbar), `isBargeIn` (Unterbrechen statt Echo),
+  `LatencyTrace`. Im Browser: `apps/web/src/lib/voice/` (`store.ts` klein im Start-Bundle, `controller.ts` und
+  `web-speech.ts` erst beim ersten Klick, `fake.ts` für Tests mit `localStorage` „cortex-voice-provider“ = „fake“),
+  Knöpfe in `components/voice/`.
 - `packages/markets`: Marktdaten hinter `MarketProvider` (`yahoo.ts` über yahoo-finance2, `mock.ts`), Zwischenspeicher
   in `index.ts`; Typen und Schemas auch als `@cortex/markets/types` für den Browser.
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
@@ -124,8 +132,8 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   eintragen, sonst verschwinden sie.
 - Count-ups schreiben denselben Textknoten um (nicht ersetzen), sonst verschiebt sich die LCP-Messung.
 - Selten genutzte Teile (Palette, Overlays, Bühne, angepinnte Karten) mit `next/dynamic` erst bei Bedarf laden.
-- Browser-Code importiert aus den Paketen zur Laufzeit nur `@cortex/ai/youtube`, `@cortex/agents/types` und
-  `@cortex/lagebild/labels` (alle ohne Zod), sonst nur `import type`. Die Hauptexporte ziehen SDK, SQLite und Yahoo
+- Browser-Code importiert aus den Paketen zur Laufzeit nur `@cortex/ai/youtube`, `@cortex/agents/types`,
+  `@cortex/lagebild/labels` und `@cortex/voice` (alle ohne Zod), sonst nur `import type`. Die Hauptexporte ziehen SDK, SQLite und Yahoo
   mit, Module mit Zod-Schemas rund 25 KB Zod (Lighthouse).
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.

@@ -157,7 +157,17 @@ describe('runChat', () => {
       { role: 'assistant' as const, content: [{ type: 'text' as const, text: 'Hallo!' }] },
     ];
     const { client, requests } = fakeApi([sse([{ type: 'text', text: 'Gern.' }], 'end_turn')]);
-    const res = await runChat({ client, history, userText: 'Danke', context: 'Jetzt: Donnerstag', tools, emit: () => {} });
+    const res = await runChat({
+      client,
+      history,
+      userText: 'Danke',
+      context: 'Jetzt: Donnerstag',
+      tools,
+      emit: () => {},
+      effort: 'low',
+    });
+    // Gesprochene Frage: geringer Aufwand
+    expect(requests[0]!.body).toMatchObject({ output_config: { effort: 'low' } });
     expect(requests[0]!.body.messages).toEqual([
       ...history,
       { role: 'user', content: 'Danke' },

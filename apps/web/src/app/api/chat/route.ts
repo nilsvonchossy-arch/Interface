@@ -40,6 +40,7 @@ const bodySchema = z.object({
         story: z.string().min(1).max(80),
       })
       .optional(),
+    voice: z.boolean().optional(),
   }),
 });
 

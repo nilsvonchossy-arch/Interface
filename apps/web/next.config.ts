@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   // Turbopack-Cache durcheinander und der Dev-Server lädt jede Seite in einer Schleife neu.
   distDir: process.env.CORTEX_DIST_DIR || '.next',
   // Vault- und KI-Paket werden als TypeScript-Quelle eingebunden.
-  transpilePackages: ['@cortex/vault', '@cortex/ai', '@cortex/markets'],
+  transpilePackages: ['@cortex/vault', '@cortex/ai', '@cortex/markets', '@cortex/agents', '@cortex/lagebild', '@cortex/voice'],
   // Native bzw. dateisystemnahe Pakete nicht bündeln.
   serverExternalPackages: ['better-sqlite3', 'chokidar'],
   // Ohne Telemetrie-Hinweis und ohne „X-Powered-By“.
