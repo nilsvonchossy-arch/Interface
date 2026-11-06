@@ -4,7 +4,7 @@
 // Klick), darunter jede Meldung als Karte mit Fakten, Quellen, Hintergrund und „Nachfragen“ an die KI.
 
 import type { Briefing, DayEntry, LagebildStory, Origin } from '@cortex/lagebild/schema';
-import { FORMAT_LABEL, headlineParts, plainHeadline, storySources } from '@cortex/lagebild/schema';
+import { FORMAT_LABEL, headlineParts, plainHeadline, storySources } from '@cortex/lagebild/labels';
 import { ArrowRight, CalendarClock, ExternalLink, Globe2, KeyRound, MessageCircleQuestion, Play, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';

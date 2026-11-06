@@ -31,7 +31,9 @@ import {
 import { parseResults } from './results';
 import { noteIssues } from './schema';
 import type { GraphData, NoteDetail, NoteSummary, ParsedNote, SearchHit, TaskRow, VaultEvent, VaultStats } from './types';
-import { buildCourses, buildGoalNotes, buildProjects, type CourseView, type GoalNoteView, type ProjectView } from './views';
+import { buildCourses, buildGoalNotes, buildJobs, buildProjects, type CourseView, type GoalNoteView, type JobView, type ProjectView } from './views';
+import { jobFileName, jobNoteContent, jobSaveSchema, type JobSave } from './jobs';
+import { JOB_STATUS_DE, type JobStatus } from './typemap';
 import {
   WriteError,
   addCourseResult,
@@ -71,6 +73,8 @@ export interface VaultOptions {
   calendarDir?: string;
   /** Dashboard-Notiz für angepinnte Karten und Watchlist (Standard: outputs/cortex/dashboard.md). */
   dashboardPath?: string;
+  /** Ordner für neue Bewerbungsnotizen. Ohne Angabe: Ordner der vorhandenen Bewerbungen, sonst projekte/karriere/bewerbungen. */
+  jobsDir?: string;
 }
 
 export interface Vault {
@@ -112,6 +116,12 @@ export interface Vault {
   pinCard(card: DashboardCard, label: string): Promise<WriteResult>;
   unpinCard(id: string): Promise<WriteResult>;
   setWatchlist(symbols: string[], action: string): Promise<WriteResult>;
+  /** Bewerbungsnotizen (type: job / typ: bewerbung) */
+  jobs(): JobView[];
+  /** Job-Treffer als Bewerbungsnotiz anlegen; gibt es die Adresse schon, bleibt es bei der vorhandenen Notiz. */
+  saveJob(job: JobSave): Promise<WriteResult & { created: boolean }>;
+  /** Status einer Bewerbung setzen (gemerkt, beworben, gespräch, angebot, absage). */
+  setJobStatus(path: string, status: JobStatus): Promise<WriteResult>;
   /** Letzte Commits der Cortex-Historie. */
   history(limit?: number): ReturnType<History['log']>;
   subscribe(listener: (event: VaultEvent) => void): () => void;
@@ -347,6 +357,18 @@ export function createVault(options: VaultOptions): Vault {
   // Ergebnisse stehen im Text der Kursnotiz (Tabelle „Ergebnisse“), nicht im Frontmatter.
   const courses = () => buildCourses(index.typed(['course']), allTasks(), (path) => parseResults(index.detail(path)?.body ?? ''));
   const projects = () => buildProjects(index.typed(['project']), allTasks());
+  const jobs = () => buildJobs(index.typed(['job']));
+  /** Ordner neuer Bewerbungen: Einstellung, sonst der häufigste Ordner vorhandener Bewerbungen. */
+  const jobsDir = () => {
+    if (options.jobsDir) return options.jobsDir.replace(/\/+$/, '');
+    const count = new Map<string, number>();
+    for (const j of jobs()) {
+      const dir = j.path.includes('/') ? j.path.slice(0, j.path.lastIndexOf('/')) : '';
+      count.set(dir, (count.get(dir) ?? 0) + 1);
+    }
+    const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return best ?? 'projekte/karriere/bewerbungen';
+  };
   const questions = (today = todayIn(timeZone)) =>
     buildQuestions({
       today,
@@ -478,6 +500,24 @@ export function createVault(options: VaultOptions): Vault {
     },
     pinCard: (card, label) => editDashboard((c, today) => addCard(c, card, today), `Karte angepinnt: ${label}`.slice(0, 200)),
     unpinCard: (id) => editDashboard((c, today) => removeCard(c, id, today), 'Karte gelöst'),
+    jobs,
+    async saveJob(input) {
+      const job = jobSaveSchema.parse(input);
+      const existing = jobs().find((j) => j.url === job.url);
+      if (existing) return { path: existing.path, commit: '', hash: '', created: false };
+      const w = needWriter().writer;
+      const dir = jobsDir();
+      const name = jobFileName(job);
+      let path = dir ? `${dir}/${name}` : name;
+      for (let n = 2; index.detail(path); n++) path = path.replace(/( \d+)?\.md$/, ` ${n}.md`);
+      const content = jobNoteContent(job, todayIn(timeZone));
+      const res = await afterWrite(await w.writeNote({ path, content, expected: null, action: `Bewerbung gemerkt: ${job.role} – ${job.company}`.slice(0, 200) }));
+      return { ...res, created: true };
+    },
+    setJobStatus: async (path, status) =>
+      afterWrite(
+        await updateFrontmatter(needWriter().writer, { path, set: { status: JOB_STATUS_DE[status], aktualisiert: todayIn(timeZone) } }),
+      ),
     setWatchlist: (symbols, action) => editDashboard((c, today) => setWatchlistBlock(c, symbols, today), action.slice(0, 200)),
     addCourseResult: async (input) => afterWrite(await addCourseResult(needWriter().writer, input)),
     taskRegisterPath: () => index.list().find((n) => n.kind === 'aufgabenregister')?.path ?? null,

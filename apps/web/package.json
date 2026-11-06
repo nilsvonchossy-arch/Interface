@@ -15,6 +15,7 @@
     "lighthouse": "node scripts/lighthouse.mjs"
   },
   "dependencies": {
+    "@cortex/agents": "workspace:*",
     "@cortex/ai": "workspace:*",
     "@cortex/lagebild": "workspace:*",
     "@cortex/markets": "workspace:*",

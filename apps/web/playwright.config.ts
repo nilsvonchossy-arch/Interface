@@ -59,6 +59,8 @@ export default defineConfig({
       // Erfundene Lagebild-Folge, Player ohne fremde Seite.
       CORTEX_LAGEBILD: 'mock',
       CORTEX_LAGEBILD_URL: `http://localhost:${PORT}/lagebild-player-test/`,
+      // Erfundene Jobfinder-Daten statt jobs.db aus GitHub.
+      CORTEX_AGENTS: 'mock',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

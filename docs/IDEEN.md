@@ -461,6 +461,25 @@ Offen:
 - **LB4 💡 Dein Schritt:** eigener Claude-Schlüssel für Lagebild als Secret `ANTHROPIC_API_KEY` im Lagebild-Repo
   (Settings → Secrets → Actions). Erst dann gibt es tägliche Folgen. (Das Verbot von `ANTHROPIC_API_KEY` gilt für
   Cortex und das Terminal, nicht für die Secrets von GitHub Actions.)
-- **LB5 🟡** Ergebnisse der Agenten als Notizen im Vault (Gate von Phase 6): Ablage noch offen (Vorschlag
-  `outputs/agenten/<agent>/`).
-- **LB6 🟡** Jobfinder, TT-Automation, ki-agenten-portfolio im Agenten-Screen: Rollen und Ablage der Jobs noch offen.
+- **LB5 ✅ Berichte im Vault** (Gate von Phase 6): eine Notiz pro Lauf unter `outputs/agenten/<agent>/JJJJ-MM-TT.md`
+  mit `typ: agentenbericht`, `agent`, `run_at`, `summary`, Quelle. Cortex schreibt sie über `writeNote()` (mit
+  Commit), sobald es einen neuen Lauf sieht (Agenten-Screen öffnen reicht). Lagebild nur für echte Folgen, nicht die Demo.
+- **LB6 ✅ Agenten-Screen** mit Lagebild und Jobfinder (TT-Automation und ki-agenten-portfolio haben keine
+  Workflows, kommen später). Je Agent: letzter Lauf (GitHub Actions), Ergebnis, Bericht, „Starten“ (nach Rückfrage).
+- **LB7 ✅ Job-Board**: „Neu“ zeigt Treffer aus `jobs.db` (Branch `state`, ab Score 7, umschaltbar auf ab 5).
+  Nur gemerkte Jobs werden Notizen: „Merken“ oder „Beworben“ legt eine Notiz mit `typ: bewerbung` neben die
+  vorhandenen Bewerbungen (sonst `projekte/karriere/bewerbungen/`). Ab dann gilt der Status im Vault (gemerkt,
+  beworben, gespräch, angebot, absage), änderbar im Board. „Ausblenden“ merkt sich Cortex unter `.cortex/`, der Vault
+  bleibt unberührt. Heute zeigt „Bewerbungen“ und „Neue Agentenergebnisse“ jetzt echt.
+- **LB8 ✅ KI fragt die Agenten ab**: Werkzeuge `list_jobs`, `agent_status` und `run_agent`. `run_agent` ist nur ein
+  Vorschlag; erst der Klick im Chat startet den Workflow. Stellenanzeigen gelten als fremder Text.
+- **LB9 ✅ Lagebild-PR** ([nilsvonchossy-arch/Lagebild#1](https://github.com/nilsvonchossy-arch/Lagebild/pull/1)):
+  Schema 3 passt zu Cortex (Format `fokus`, `background`, `timeline`, `actors`, `chain`, Quelle je Fakt als Index).
+
+Lighthouse (Handy, Demo-Vault, 6.11.): Agenten 92 (vorher 87–89; Zod lag im Browser-Paket, jetzt
+`@cortex/agents/types` und `@cortex/lagebild/labels` ohne Zod, 187 → 165 KB JS), Märkte 90–92, Heute 89–90,
+Lagebild 83–87. Die Werte schwanken je Lauf stark (M12); Lagebild bleibt knapp unter 90 (größter Inhalt ist die erste
+Meldung, sie kommt erst mit ihrer Karte).
+
+Adapter (A1) steckt in Cortex (`packages/agents/src/registry.ts`, Felder wie `cortex.agent.json`), weil die
+Agenten-Repos dafür nicht geändert werden müssen. Eine `cortex.agent.json` in jedem Repo bleibt als spätere Option.

@@ -2,6 +2,7 @@
 // mit Claude (oder der gespielten KI) aus. Die Web-App ruft nur diese Funktionen auf.
 
 import type { Lagebild } from '@cortex/lagebild';
+import type { AgentAccess } from './agent-tools';
 import type { Markets } from '@cortex/markets';
 import type { CalendarEvent, Vault } from '@cortex/vault';
 import { todayIn } from '@cortex/vault';
@@ -42,6 +43,10 @@ export interface ChatServiceOptions {
   markets?: Markets | undefined;
   /** Lagebild-Folgen für Nachfragen */
   lagebild?: Lagebild | undefined;
+  /** Agenten und Job-Board */
+  agents?: AgentAccess | undefined;
+  /** Agent starten nach Bestätigung (run_agent) */
+  runAgent?: ((id: string) => Promise<string>) | undefined;
   now?: () => Date;
 }
 
@@ -76,7 +81,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
   const { vault, store, timeZone } = opts;
   const mode = opts.mode ?? 'claude';
   const now = opts.now ?? (() => new Date());
-  const proposals: Proposals = createProposals(store, () => now().getTime());
+  const proposals: Proposals = createProposals(store, () => now().getTime(), { runAgent: opts.runAgent });
   const key = () => opts.apiKey ?? process.env.CORTEX_CLAUDE_KEY;
 
   const screenLabel = (route: string) =>
@@ -120,6 +125,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
         repoStatus: opts.repoStatus,
         markets: opts.markets,
         lagebild: opts.lagebild,
+        agents: opts.agents,
         propose: (title, detail, action) => proposals.add(conv.id, title, detail, action),
         emit: track,
       });

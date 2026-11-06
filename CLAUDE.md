@@ -27,8 +27,10 @@ der Plan.
   Kennzahlen, Tabellen, Zeitachsen, Graph und Medien; Marktdaten über `yahoo-finance2` (`packages/markets`); Tab Märkte;
   Pins und Watchlist in `outputs/cortex/dashboard.md`, Heute zeigt „Angepinnt“.
 - Phase 6 (Agenten, Branch `phase-6`), zuerst Lagebild: eigener Bereich `/lagebild` mit eingebetteter Folge, Meldungskarten
-  (Fakten, Quellen, Hintergrund) und „Nachfragen“ an die KI; Heute zeigt das echte Tagesbriefing. Jobfinder und
-  Agenten-Screen folgen. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  (Fakten, Quellen, Hintergrund) und „Nachfragen“ an die KI; Heute zeigt das echte Tagesbriefing. Agenten-Screen
+  `/agenten` mit Lagebild und Jobfinder, Job-Board aus `jobs.db` (gemerkte Jobs als `typ: bewerbung`), Berichte je
+  Lauf in `outputs/agenten/<agent>/`, KI-Werkzeuge `list_jobs`, `agent_status`, `run_agent` (Vorschlag). Arbeit läuft
+  lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -60,6 +62,11 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
 - `packages/lagebild`: Lagebild-Folgen laden (GitHub Pages `data/`, sonst `folgen/` im Repo, sonst Demo), Schema 2/3
   in `schema.ts` (auch `@cortex/lagebild/schema` für den Browser), Artikeltext in `article.ts`, Testfolge in `beispiel.ts`.
   KI-Werkzeuge dazu in `packages/ai/src/lagebild-tools.ts`.
+- `packages/agents`: Agenten-Beschreibungen (`registry.ts`, wie `cortex.agent.json`), `jobfinder.ts` (jobs.db lesen),
+  `board.ts` (Job-Board aus Treffern und Bewerbungsnotizen), `reports.ts` (Berichte für den Vault), `mock.ts`
+  (erfundene Jobs, `CORTEX_AGENTS=mock`); Typen auch als `@cortex/agents/types` für den Browser. KI-Werkzeuge dazu
+  in `packages/ai/src/agent-tools.ts`, Server-Teil `apps/web/src/lib/agents.ts`, API `/api/agents`, `/api/agents/run`,
+  `/api/jobs`, Screen `agenten/`. Bewerbungen im Vault: `packages/vault/src/jobs.ts`.
 - `packages/markets`: Marktdaten hinter `MarketProvider` (`yahoo.ts` über yahoo-finance2, `mock.ts`), Zwischenspeicher
   in `index.ts`; Typen und Schemas auch als `@cortex/markets/types` für den Browser.
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
@@ -117,8 +124,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   eintragen, sonst verschwinden sie.
 - Count-ups schreiben denselben Textknoten um (nicht ersetzen), sonst verschiebt sich die LCP-Messung.
 - Selten genutzte Teile (Palette, Overlays, Bühne, angepinnte Karten) mit `next/dynamic` erst bei Bedarf laden.
-- Browser-Code importiert aus den Paketen nur `@cortex/ai/visuals` und `@cortex/markets/types` (Laufzeit) bzw. `import type`;
-  die Hauptexporte ziehen SDK, SQLite und Yahoo mit.
+- Browser-Code importiert aus den Paketen zur Laufzeit nur `@cortex/ai/youtube`, `@cortex/agents/types` und
+  `@cortex/lagebild/labels` (alle ohne Zod), sonst nur `import type`. Die Hauptexporte ziehen SDK, SQLite und Yahoo
+  mit, Module mit Zod-Schemas rund 25 KB Zod (Lighthouse).
 - Eine Phase pro Branch (`phase-N`), am Ende ein Pull Request.
 - Abweichungen vom Plan und neue Ideen zuerst als Vorschlag in `docs/IDEEN.md`, entscheiden tut der Nutzer.
 - Next.js 16 weicht von älteren Versionen ab: vor neuem Next-Code `apps/web/AGENTS.md` beachten.

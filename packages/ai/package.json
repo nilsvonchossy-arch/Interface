@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.5.0",
+    "@cortex/agents": "workspace:*",
     "@cortex/lagebild": "workspace:*",
     "@cortex/markets": "workspace:*",
     "@cortex/vault": "workspace:*",

@@ -80,12 +80,7 @@ test('Sidebar: Indikator wandert sofort beim Klick, Tooltip beim Hover', async (
   await expect(page.locator('aside [aria-current="page"]')).toHaveCount(1);
 });
 
-test('Platzhalter-Screens und 404', async ({ page }) => {
-  const screens: [string, string][] = [['/agenten', 'Agenten kommt in Phase 6']];
-  for (const [path, title] of screens) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  }
+test('Unbekannte Seiten geben 404', async ({ page }) => {
   const res = await page.goto('/gibt-es-nicht');
   expect(res?.status()).toBe(404);
 });

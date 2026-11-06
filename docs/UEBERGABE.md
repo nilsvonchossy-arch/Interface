@@ -1,6 +1,6 @@
 # Übergabe an die nächste Claude-Code-Sitzung
 
-Stand: 5. November 2026. Cortex läuft lokal auf dem Windows-PC des Nutzers (`C:\Users\nilsv\Code\Interface`) mit dem
+Stand: 6. November 2026. Cortex läuft lokal auf dem Windows-PC des Nutzers (`C:\Users\nilsv\Code\Interface`) mit dem
 echten Vault aus Dropbox.
 
 ## Stand
@@ -14,6 +14,8 @@ echten Vault aus Dropbox.
 | Nachfragen (Idee des Nutzers) | PR #7 (`nachfragen` → `phase-4`) | fertig |
 | Phase 5: Live-Visualisierungen | Branch `phase-5` (PR → `nachfragen`) | gebaut, Gate mit gespielter KI bestanden, Yahoo echt getestet |
 | Phase 4: KI-Kern mit Text | PR #6 (`phase-4` → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
+| Phase 6: Agenten (Lagebild, Jobfinder) | Branch `phase-6` (PR → `phase-5`) | gebaut, mit Testdaten geprüft; jobs.db echt gelesen (370 Jobs) |
+| Lagebild verbessern (eigenes Repo) | [Lagebild#1](https://github.com/nilsvonchossy-arch/Lagebild/pull/1) | offen, Checks grün; tägliche Folgen erst mit Secret im Lagebild-Repo |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.
 - Nach Phase 2 (mit `.cortexignore`): 465 Notizen, 8 Projekte, 2 Kurse, 2 Tage, 1 Bewerbung, 305 Wissensnotizen,
@@ -96,7 +98,9 @@ echten Vault aus Dropbox.
 2. Ideen für später: M9 (Abhaken in der Notizansicht), M10 (Schnelleingabe als neue Zeile der Aufgabentabelle).
 3. Vault-Regel „pro Arbeitsauftrag ein Eintrag in `wiki/log/JJJJ-MM-TT.md`“: Cortex schreibt bisher keinen Log-Eintrag
    (die Historie steht in `.cortex-history/`). Mit dem Nutzer klären, ob Cortex das übernehmen soll.
-4. PR #3, dann #4, dann #5 mergen, danach den Phase-4-PR. Nächste Phase: 5 (Live-Visualisierungen).
+4. PRs in dieser Reihenfolge mergen: #3, #4, #5, #6, #7, #8, dann den Phase-6-PR. Nächste Phase: 7 (Stimme).
+6. Phase 6, Schritte des Nutzers: Secret `ANTHROPIC_API_KEY` im Lagebild-Repo (IDEEN.md LB4), Lagebild#1 mergen.
+   Agenten-Berichte schreibt Cortex beim Öffnen von `/agenten` nach `outputs/agenten/<agent>/`.
 5. Phase 4, noch offen: KI7 (`append_daily` u. a.), KI8 (Tageszusammenfassung mit Haiku), KI10 (Eval mit echten
    Fragen, kostet etwas Geld), A4 (eigener Server für die Stimme, Phase 7).
 

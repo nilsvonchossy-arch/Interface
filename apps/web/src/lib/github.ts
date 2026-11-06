@@ -176,27 +176,30 @@ export async function workflowRuns(repo: string, workflow: string): Promise<Work
         event: 'schedule',
       },
     ];
-  const data = await api(
-    `/repos/${repo}/actions/workflows/${workflow}/runs?per_page=5`,
-    z.object({
-      workflow_runs: z.array(
-        z.object({
-          status: z.string(),
-          conclusion: z.string().nullable(),
-          created_at: z.string(),
-          html_url: z.string(),
-          event: z.string(),
-        }),
-      ),
-    }),
-  );
-  return data.workflow_runs.map((r) => ({
-    status: r.status,
-    conclusion: r.conclusion,
-    createdAt: r.created_at,
-    url: r.html_url,
-    event: r.event,
-  }));
+  // Zwischengespeichert wie die übrigen Abfragen (10 Minuten), damit Heute nicht wartet
+  return cached(`runs:${repo}:${workflow}`, async () => {
+    const data = await api(
+      `/repos/${repo}/actions/workflows/${workflow}/runs?per_page=5`,
+      z.object({
+        workflow_runs: z.array(
+          z.object({
+            status: z.string(),
+            conclusion: z.string().nullable(),
+            created_at: z.string(),
+            html_url: z.string(),
+            event: z.string(),
+          }),
+        ),
+      }),
+    );
+    return data.workflow_runs.map((r) => ({
+      status: r.status,
+      conclusion: r.conclusion,
+      createdAt: r.created_at,
+      url: r.html_url,
+      event: r.event,
+    }));
+  });
 }
 
 export function isMock(): boolean {

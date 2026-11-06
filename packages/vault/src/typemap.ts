@@ -37,6 +37,47 @@ export function resolveType(fm: Frontmatter): { type: string | null; kind: strin
   return { type: mapped, kind: raw };
 }
 
+/** Status einer Bewerbung (wie im Jobfinder: Gemerkt, Beworben, Gespräch, Angebot, Absage). */
+export type JobStatus = 'saved' | 'applied' | 'interview' | 'offer' | 'rejected';
+
+const JOB_STATUS: Record<string, JobStatus> = {
+  saved: 'saved',
+  new: 'saved',
+  neu: 'saved',
+  gemerkt: 'saved',
+  merken: 'saved',
+  interessant: 'saved',
+  applied: 'applied',
+  beworben: 'applied',
+  bewerbung_raus: 'applied',
+  interview: 'interview',
+  gespraech: 'interview',
+  gespräch: 'interview',
+  vorstellungsgespraech: 'interview',
+  vorstellungsgespräch: 'interview',
+  offer: 'offer',
+  angebot: 'offer',
+  zusage: 'offer',
+  rejected: 'rejected',
+  absage: 'rejected',
+  abgelehnt: 'rejected',
+};
+
+export function jobStatus(value: unknown): JobStatus | null {
+  const raw = clean(value);
+  if (!raw) return null;
+  return JOB_STATUS[raw.replace(/[\s-]+/g, '_')] ?? null;
+}
+
+/** Deutscher Wert für das Frontmatter (der Vault spricht Deutsch). */
+export const JOB_STATUS_DE: Record<JobStatus, string> = {
+  saved: 'gemerkt',
+  applied: 'beworben',
+  interview: 'gespräch',
+  offer: 'angebot',
+  rejected: 'absage',
+};
+
 export type ProjectStatus = 'idea' | 'active' | 'paused' | 'done';
 
 const PROJECT_STATUS: Record<string, ProjectStatus> = {

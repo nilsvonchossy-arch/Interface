@@ -308,3 +308,38 @@ test('Screenshots Phase 6 Lagebild', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Phase 6, Agenten (erfundene Jobfinder-Daten): Agentenkarten und Job-Board, Antwort zu Jobs im Dock.
+test('Screenshots Phase 6 Agenten', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-6');
+  mkdirSync(out, { recursive: true });
+  await warmUp(browser, ['/agenten']);
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [device, opts] of [
+      ['desktop', DESKTOP],
+      ['handy', MOBILE],
+    ] as const) {
+      const context = await browser.newContext({ ...opts, baseURL: base });
+      await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+      const page = await context.newPage();
+      await page.goto('/agenten');
+      await page.getByTestId('job-board').waitFor();
+      await page.waitForTimeout(1800);
+      await page.screenshot({ path: path.join(out, `agenten-${theme}-${device}.png`) });
+      if (device === 'desktop') {
+        await page.getByTestId('job-board').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: path.join(out, `agenten-board-${theme}-${device}.png`) });
+        const input = page.getByTestId('ki-dock').getByLabel('Frage an Cortex');
+        await input.fill('Welche neuen Jobs hat der Jobfinder?');
+        await input.press('Enter');
+        await page.getByTestId('ki-dock').getByTestId('chat-answer').last().getByText('Neue Treffer vom Jobfinder').waitFor();
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: path.join(out, `agenten-chat-${theme}-${device}.png`) });
+      }
+      await context.close();
+    }
+  }
+});

@@ -88,6 +88,15 @@ export async function runMockChat(opts: MockOptions): Promise<ChatResult> {
         ? `Im Lagebild vom ${String(b.date)}:\n\n${stories.map((x) => `- ${x.headline} (${x.format})`).join('\n')}`
         : 'Im Lagebild gibt es gerade keine Meldungen.';
     }
+  } else if (/starte? (den )?jobfinder|jobfinder starten/.test(q)) {
+    const res = await call('run_agent', { id: 'jobfinder' });
+    text = res.error ? `Das ging nicht: ${String(res.error)}` : 'Der Start des Jobfinders liegt zur Bestätigung bereit.';
+  } else if (/\bjobs?\b|stellenangebot|jobfinder/.test(q)) {
+    const res = await call('list_jobs', { column: 'new' });
+    const jobs = (res.jobs as { title: string; company: string; score: number | null }[] | undefined) ?? [];
+    text = jobs.length
+      ? `Neue Treffer vom Jobfinder:\n\n${jobs.map((j) => `- ${j.title} bei ${j.company} (Score ${j.score ?? '–'})`).join('\n')}`
+      : 'Der Jobfinder hat gerade keine neuen Treffer.';
   } else if (market && /wie steht|kurs|chart|zeig/.test(q)) {
     const res = await call('show_chart', { market: { symbol: market, range: '6mo' } });
     const fmt = new Intl.NumberFormat('de-AT', { maximumFractionDigits: 2 });

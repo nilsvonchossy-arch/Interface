@@ -18,6 +18,7 @@ const PAGES = [
   '/kalender?ansicht=monat',
   '/maerkte',
   '/lagebild',
+  '/agenten',
 ];
 
 test.beforeAll(async ({ browser }) => {

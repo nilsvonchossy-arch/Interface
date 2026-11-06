@@ -82,7 +82,7 @@ export interface HeuteData {
   } | null;
   agents: HeuteAgent[];
   /** Welche Teile echte Daten sind (Phase 3); der Rest bleibt als Beispieldaten markiert. */
-  real: { events: boolean; tasks: boolean; focus: boolean; briefing: boolean };
+  real: { events: boolean; tasks: boolean; focus: boolean; briefing: boolean; agents: boolean; applications: boolean };
 }
 
 export function viennaParts(date: Date) {
@@ -247,7 +247,7 @@ export function buildHeute(now = new Date()): HeuteData {
       ],
       openIssues: 0,
     },
-    real: { events: false, tasks: false, focus: false, briefing: false },
+    real: { events: false, tasks: false, focus: false, briefing: false, agents: false, applications: false },
     agents: [
       {
         id: 'jobfinder',

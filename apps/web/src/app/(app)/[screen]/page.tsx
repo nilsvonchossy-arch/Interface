@@ -4,8 +4,8 @@ import { ComingSoon } from '@/components/coming-soon';
 import { SCREENS } from '@/components/shell/nav';
 
 // Platzhalter für Screens, die in späteren Phasen echte Daten bekommen.
-// Phase 2, 3 und 5 haben eigene Seiten (Projekte, Ziele, Todos, Uni, Kalender, Märkte).
-const PLACEHOLDERS = SCREENS.filter((s) => s.plan.length > 0 && s.phase > 5);
+// Phase 2, 3, 5 und 6 haben eigene Seiten (Projekte, Ziele, Todos, Uni, Kalender, Märkte, Lagebild, Agenten).
+const PLACEHOLDERS = SCREENS.filter((s) => s.plan.length > 0 && s.phase > 6);
 
 export function generateStaticParams() {
   return PLACEHOLDERS.map((s) => ({ screen: s.href.slice(1) }));

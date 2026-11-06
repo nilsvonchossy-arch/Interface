@@ -82,7 +82,7 @@ export function HeuteView({ data, pinned = 0 }: { data: HeuteData; pinned?: numb
               <span className="ml-2 text-lg font-medium tracking-normal text-fg-3">laufend</span>
             </>
           }
-          hint={`Beispieldaten · ${applications.newMatches} neue Treffer vom Jobfinder`}
+          hint={`${data.real.applications ? '' : 'Beispieldaten · '}${applications.newMatches} neue Treffer vom Jobfinder`}
         />
       </div>
 
@@ -103,7 +103,7 @@ export function HeuteView({ data, pinned = 0 }: { data: HeuteData; pinned?: numb
 
       <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2">
         <FocusCard focus={data.focus} real={data.real.focus} index={9} />
-        <AgentsCard agents={data.agents} index={10} />
+        <AgentsCard agents={data.agents} real={data.real.agents} index={10} />
       </div>
     </PageScroll>
   );
@@ -516,12 +516,12 @@ function FocusCard({ focus, real, index }: { focus: HeuteData['focus']; real: bo
   );
 }
 
-function AgentsCard({ agents, index }: { agents: HeuteData['agents']; index: number }) {
+function AgentsCard({ agents, real, index }: { agents: HeuteData['agents']; real: boolean; index: number }) {
   return (
     <Card index={index} className="h-full">
       <CardHeader>
         <CardTitle>Neue Agentenergebnisse</CardTitle>
-        <Chip className="hidden @md:inline-flex">Beispieldaten</Chip>
+        {!real && <Chip className="hidden @md:inline-flex">Beispieldaten</Chip>}
         <CardAction>
           <Button asChild variant="ghost" size="xs">
             <Link href="/agenten">

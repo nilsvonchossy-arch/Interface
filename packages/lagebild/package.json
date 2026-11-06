@@ -6,7 +6,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./labels": "./src/labels.ts",
+    "./beispiel": "./src/beispiel.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

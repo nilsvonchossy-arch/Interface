@@ -1,6 +1,7 @@
 // Gemeinsame Typen des KI-Kerns. Alles hier ist JSON-serialisierbar (Ereignisse gehen per SSE an den Browser).
 
 import type { Lagebild } from '@cortex/lagebild';
+import type { AgentAccess } from './agent-tools';
 import type { Markets } from '@cortex/markets';
 import type { Vault } from '@cortex/vault';
 import type { Visual } from './visuals';
@@ -20,7 +21,8 @@ export interface UiState {
 export type ProposalAction =
   | { kind: 'complete_task'; path: string; line: number; expected: string; label: string }
   | { kind: 'create_task'; path: string; text: string; area?: string | undefined; dueText?: string | undefined }
-  | { kind: 'watchlist_add'; symbol: string; name: string };
+  | { kind: 'watchlist_add'; symbol: string; name: string }
+  | { kind: 'run_agent'; id: string; name: string };
 
 export interface Proposal {
   id: string;
@@ -63,6 +65,8 @@ export interface ToolContext {
   markets?: Markets | undefined;
   /** Lagebild-Folgen (tägliches News-Update), optional */
   lagebild?: Lagebild | undefined;
+  /** Agenten und Job-Board (Phase 6), optional */
+  agents?: AgentAccess | undefined;
   /** Vorschläge ablegen, die der Nutzer bestätigen muss */
   propose: (title: string, detail: string, action: ProposalAction) => Proposal;
   emit: (event: ChatEvent) => void;

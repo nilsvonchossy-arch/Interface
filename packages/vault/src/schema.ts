@@ -3,7 +3,7 @@
 // Phase 2 nutzt dieselben Schemas für writeNote().
 
 import { z } from 'zod';
-import { projectStatus } from './typemap';
+import { jobStatus, projectStatus } from './typemap';
 import type { ParsedNote } from './types';
 import { finalGrade, parseResults } from './results';
 import { courseDates } from './views';
@@ -61,7 +61,10 @@ export const NOTE_TYPES = {
   job: {
     company: { schema: text },
     role: { schema: text },
-    status: enumField(['new', 'applied', 'interview', 'offer', 'rejected']),
+    status: {
+      schema: z.unknown().refine((v) => jobStatus(v) !== null),
+      hint: 'erlaubt: gemerkt, beworben, gespräch, angebot, absage (oder new, applied, interview, offer, rejected)',
+    },
     url: { schema: z.url(), hint: 'vollständige Adresse mit https://' },
   },
   // „note“: Tags und Links werden im ganzen Text gesucht, nicht nur im Frontmatter.

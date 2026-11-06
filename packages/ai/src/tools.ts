@@ -7,6 +7,7 @@ import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
 import type { CalendarEvent, TaskRow } from '@cortex/vault';
 import { z } from 'zod';
+import { AGENT_TOOL_LABELS, createAgentTools } from './agent-tools';
 import { LAGEBILD_TOOL_LABELS, createLagebildTools } from './lagebild-tools';
 import { STAGE_TOOL_LABELS, createStageTools } from './stage-tools';
 import type { ToolContext } from './types';
@@ -50,6 +51,7 @@ export const TOOL_LABELS: Record<string, string> = {
   add_inbox_note: 'In die Inbox schreiben',
   ...STAGE_TOOL_LABELS,
   ...LAGEBILD_TOOL_LABELS,
+  ...AGENT_TOOL_LABELS,
 };
 
 const json = (value: unknown) => JSON.stringify(value);
@@ -416,5 +418,6 @@ export function createTools(ctx: ToolContext): BetaRunnableTool[] {
     addInboxNote,
     ...createStageTools(ctx),
     ...(ctx.lagebild ? createLagebildTools({ ...ctx, lagebild: ctx.lagebild }) : []),
+    ...(ctx.agents ? createAgentTools({ ...ctx, agents: ctx.agents }) : []),
   ];
 }
