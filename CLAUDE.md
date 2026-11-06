@@ -64,7 +64,10 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   Browser), `stage-tools.ts` (`market_*`, `show_*`, `add_to_watchlist`).
 - `packages/lagebild`: Lagebild-Folgen laden (GitHub Pages `data/`, sonst `folgen/` im Repo, sonst Demo), Schema 2/3
   in `schema.ts` (auch `@cortex/lagebild/schema` für den Browser), Artikeltext in `article.ts`, Testfolge in `beispiel.ts`.
-  KI-Werkzeuge dazu in `packages/ai/src/lagebild-tools.ts`.
+  KI-Werkzeuge dazu in `packages/ai/src/lagebild-tools.ts`. Der Player selbst (Globus, Stimmen, Erklär-Grafiken) ist aus dem
+  Lagebild-Repo nach `apps/web/src/lagebild-app/` kopiert (Stil des Repos, in `.prettierignore`); eigene Teile nur
+  `mount.ts` und das Ende von `lagebild.css`. Rahmen in `components/lagebild/lagebild-stage.tsx`, Texturen und Weltkarte in
+  `public/lagebild/`. Pflege: IDEEN.md LB10.
 - `packages/agents`: Agenten-Beschreibungen (`registry.ts`, wie `cortex.agent.json`), `jobfinder.ts` (jobs.db lesen),
   `board.ts` (Job-Board aus Treffern und Bewerbungsnotizen), `reports.ts` (Berichte für den Vault), `mock.ts`
   (erfundene Jobs, `CORTEX_AGENTS=mock`); Typen auch als `@cortex/agents/types` für den Browser. KI-Werkzeuge dazu

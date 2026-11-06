@@ -5,3 +5,11 @@ pnpm-lock.yaml
 demo-vault
 docs
 *.md
+
+# Lagebild-Player: aus dem Lagebild-Repo übernommen, Stil des Repos behalten (vergleichbar). Eigene Datei: mount.ts
+apps/web/src/lagebild-app/*.ts
+!apps/web/src/lagebild-app/mount.ts
+apps/web/src/lagebild-app/geo/
+apps/web/src/lagebild-app/shared/
+apps/web/src/lagebild-app/lagebild.css
+apps/web/public/lagebild/

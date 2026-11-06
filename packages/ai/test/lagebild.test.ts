@@ -54,7 +54,10 @@ describe('Lagebild-Werkzeuge', () => {
     const facts = s.facts as { id: string; kind?: string; source?: string }[];
     expect(facts.find((f) => f.id === 'H1')).toMatchObject({ kind: 'hintergrund', source: 'Beispiel-Rundfunk' });
     expect(s.timeline).toHaveLength(4);
-    expect(s.episodeLines).toEqual(['LAGE: Eine Zeitung in Nordland hat Verträge über 2,4 Milliarden Euro veröffentlicht.']);
+    expect((s.episodeLines as string[])[0]).toBe(
+      'LAGE: Eine Zeitung in Nordland hat Verträge über 2,4 Milliarden Euro veröffentlicht.',
+    );
+    expect(s.episodeLines).toContain('LEITUNG: Wie kam es dazu?');
     expect(await run('lagebild_story', { id: 'gibt-es-nicht' })).toMatchObject({ error: expect.any(String) });
 
     const src = await run('lagebild_source', { id: 'nordland', index: 1 });
