@@ -1,10 +1,11 @@
-// Die neun Screens aus dem Bauplan. key = Taste nach „G“ (Linear-Stil: G dann H öffnet Heute).
+// Die Screens aus dem Bauplan (neun) plus Lagebild (Phase 6). key = Taste nach „G“ (Linear-Stil: G dann H öffnet Heute).
 import {
   Bot,
   BrainCircuit,
   CalendarDays,
   CandlestickChart,
   FolderKanban,
+  Globe2,
   GraduationCap,
   ListChecks,
   Sun,
@@ -89,6 +90,16 @@ export const SCREENS: Screen[] = [
       'Abhaken schreibt in die Markdown-Datei und erzeugt einen Git-Commit',
       'Schnelleingabe in die Inbox',
     ],
+  },
+  {
+    id: 'lagebild',
+    label: 'Lagebild',
+    href: '/lagebild',
+    icon: Globe2,
+    key: 'l',
+    phase: 6,
+    description: 'Tägliches News-Update: Folge mit Globus und Stimmen, Meldungen mit Fakten, Quellen und Nachfragen',
+    plan: [],
   },
   {
     id: 'agenten',

@@ -26,6 +26,8 @@ interface ChatState {
   streaming: boolean;
   /** Fehler außerhalb einer Antwort, z. B. „kein Schlüssel“ */
   notice: string | null;
+  /** Frage von außen (z. B. „Nachfragen“ im Lagebild): Text fürs Eingabefeld und Kontext für die KI */
+  request: { n: number; text: string; label: string; context: Partial<ChatUiState> } | null;
 }
 
 const initial: ChatState = {
@@ -38,6 +40,7 @@ const initial: ChatState = {
   conversations: [],
   streaming: false,
   notice: null,
+  request: null,
 };
 
 export const chatStore = createStore<ChatState>()(() => initial);
@@ -83,6 +86,11 @@ export async function loadChat(id?: string): Promise<void> {
   } catch (err) {
     set({ loaded: true, notice: `Chat nicht erreichbar: ${err instanceof Error ? err.message : String(err)}` });
   }
+}
+
+/** Frage ins Eingabefeld des Docks legen, mit Kontext für die KI (z. B. welche Lagebild-Meldung). */
+export function askAbout(text: string, label: string, context: Partial<ChatUiState>): void {
+  set({ request: { n: (get().request?.n ?? 0) + 1, text, label, context } });
 }
 
 export function newConversation(): void {

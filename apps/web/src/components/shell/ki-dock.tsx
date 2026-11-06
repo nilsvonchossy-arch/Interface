@@ -98,10 +98,24 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
 
   const onUi = (action: UiAction) => navigate(action.kind === 'navigate' ? action.href : brainHref(action.path));
 
+  // Frage von außen (z. B. „Nachfragen“ im Lagebild): ins Feld legen, Kontext merken bis zum Senden.
+  const request = useChat((s) => s.request);
+  const [seen, setSeen] = useState(0);
+  const [context, setContext] = useState<{ label: string; ui: Record<string, unknown> } | null>(null);
+  if (request && request.n !== seen) {
+    setSeen(request.n);
+    setDraft(request.text);
+    setContext({ label: request.label, ui: request.context });
+  }
+  useEffect(() => {
+    if (request) input.current?.focus();
+  }, [request]);
+
   const submit = (text = draft) => {
     if (!text.trim() || streaming) return;
     setDraft('');
-    void sendChat(text, currentUi(pathname), onUi);
+    void sendChat(text, { ...currentUi(pathname), ...(context?.ui ?? {}) }, onUi);
+    setContext(null);
     input.current?.focus();
   };
 
@@ -168,6 +182,22 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
         {notice && (
           <p className="mb-2 rounded-2xl bg-pink-soft px-3.5 py-2 text-xs text-danger-fg dark:bg-danger/15" role="alert">
             {notice}
+          </p>
+        )}
+        {context && (
+          <p
+            className="mb-2 flex items-center gap-2 rounded-2xl bg-accent-soft px-3.5 py-2 text-xs text-accent-fg"
+            data-testid="chat-context"
+          >
+            <span className="min-w-0 flex-1 truncate">Zu: {context.label}</span>
+            <button
+              type="button"
+              onClick={() => setContext(null)}
+              aria-label="Bezug entfernen"
+              className="rounded-full p-0.5 hover:bg-surface"
+            >
+              <X className="size-3.5" />
+            </button>
           </p>
         )}
         <div className="rounded-[1.25rem] bg-surface-2 focus-within:ring-2 focus-within:ring-lavender-ink/40">

@@ -27,7 +27,6 @@ import { Donut } from '@/components/ui/donut';
 import { Progress } from '@/components/ui/progress';
 import { RevealWords } from '@/components/ui/reveal';
 import { Stat } from '@/components/ui/stat';
-import { Tip } from '@/components/ui/tip';
 import { WeekStrip } from '@/components/ui/week-strip';
 import { cn } from '@/lib/utils';
 import type { HeuteData, HeuteEvent, HeuteStory, HeuteTask } from '@/mocks/heute';
@@ -100,7 +99,7 @@ export function HeuteView({ data, pinned = 0 }: { data: HeuteData; pinned?: numb
 
       {pinned > 0 && <PinnedCards expected={pinned} />}
 
-      <BriefingCard briefing={data.briefing} index={8} />
+      <BriefingCard briefing={data.briefing} real={data.real.briefing} index={8} />
 
       <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2">
         <FocusCard focus={data.focus} real={data.real.focus} index={9} />
@@ -406,18 +405,18 @@ const SHORT_CATEGORY: Record<string, string> = {
   'KI & Technologie': 'KI',
 };
 
-function BriefingCard({ briefing, index }: { briefing: HeuteData['briefing']; index: number }) {
+function BriefingCard({ briefing, real, index }: { briefing: HeuteData['briefing']; real: boolean; index: number }) {
   return (
     <Card index={index}>
       <CardHeader>
         <CardTitle>Tagesbriefing</CardTitle>
         <Chip className="hidden @md:inline-flex">Lagebild · Folge {briefing.episode}</Chip>
         <CardAction>
-          <Tip label="Abspielen kommt mit der Lagebild-Anbindung in Phase 6">
-            <Button variant="secondary" size="sm" aria-label={`Folge ${briefing.episode} abspielen (ab Phase 6)`}>
+          <Button variant="secondary" size="sm" asChild>
+            <Link href="/lagebild" aria-label={`Lagebild Folge ${briefing.episode} öffnen`}>
               <Play className="size-3.5" /> {briefing.duration}
-            </Button>
-          </Tip>
+            </Link>
+          </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="grid gap-4 @3xl:grid-cols-3">
@@ -433,7 +432,11 @@ function BriefingCard({ briefing, index }: { briefing: HeuteData['briefing']; in
           </article>
         ))}
       </CardContent>
-      <CardFooter>Erschienen um {briefing.publishedAt} · Beispielmeldungen, echte kommen in Phase 6 aus dem Lagebild</CardFooter>
+      <CardFooter>
+        {real
+          ? `${briefing.origin ?? 'Lagebild'}${briefing.publishedAt ? ` · erstellt um ${briefing.publishedAt}` : ''} · Nachfragen im Tab Lagebild`
+          : `Erschienen um ${briefing.publishedAt} · Beispielmeldungen, Lagebild gerade nicht erreichbar`}
+      </CardFooter>
     </Card>
   );
 }

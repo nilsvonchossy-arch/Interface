@@ -276,3 +276,35 @@ test('Screenshots Phase 5', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Phase 6, Lagebild (erfundene Testfolge): Bereich mit Player-Vorschau, Fokus-Meldung, Nachfrage im Dock.
+test('Screenshots Phase 6 Lagebild', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-6');
+  mkdirSync(out, { recursive: true });
+  await warmUp(browser, ['/lagebild']);
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [device, opts] of [
+      ['desktop', DESKTOP],
+      ['handy', MOBILE],
+    ] as const) {
+      const context = await browser.newContext({ ...opts, baseURL: base });
+      await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+      const page = await context.newPage();
+      await page.goto('/lagebild');
+      await page.locator('#inhalt').waitFor();
+      await page.waitForTimeout(2200);
+      await page.screenshot({ path: path.join(out, `lagebild-${theme}-${device}.png`) });
+      if (device === 'desktop') {
+        await page.locator('[data-story="nordland"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-story="nordland"]').getByRole('button', { name: 'Nachfragen' }).click();
+        await page.getByTestId('ki-dock').getByLabel('Frage an Cortex').press('Enter');
+        await page.getByTestId('ki-dock').getByTestId('chat-answer').last().getByText('Quellen:').waitFor();
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: path.join(out, `lagebild-nachfrage-${theme}-${device}.png`) });
+      }
+      await context.close();
+    }
+  }
+});

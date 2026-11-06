@@ -25,7 +25,10 @@ der Plan.
   Projekte.
 - Phase 5 (Live-Visualisierungen, Branch `phase-5`): Bühne neben dem Chat mit eigenen Charts (SVG, CSS-Animation),
   Kennzahlen, Tabellen, Zeitachsen, Graph und Medien; Marktdaten über `yahoo-finance2` (`packages/markets`); Tab Märkte;
-  Pins und Watchlist in `outputs/cortex/dashboard.md`, Heute zeigt „Angepinnt“. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
+  Pins und Watchlist in `outputs/cortex/dashboard.md`, Heute zeigt „Angepinnt“.
+- Phase 6 (Agenten, Branch `phase-6`), zuerst Lagebild: eigener Bereich `/lagebild` mit eingebetteter Folge, Meldungskarten
+  (Fakten, Quellen, Hintergrund) und „Nachfragen“ an die KI; Heute zeigt das echte Tagesbriefing. Jobfinder und
+  Agenten-Screen folgen. Arbeit läuft lokal auf dem Windows-PC. **Zuerst [docs/UEBERGABE.md](docs/UEBERGABE.md) lesen.**
 
 ## Befehle
 
@@ -54,6 +57,9 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   `store.ts` (SQLite für Verlauf und Vorschläge), `service.ts` (eine Runde: Kontext, Werkzeuge, Speichern),
   `mock.ts` (gespielte KI für Tests), `visuals.ts` (Zod-Schemas der Bühne, auch als `@cortex/ai/visuals` für den
   Browser), `stage-tools.ts` (`market_*`, `show_*`, `add_to_watchlist`).
+- `packages/lagebild`: Lagebild-Folgen laden (GitHub Pages `data/`, sonst `folgen/` im Repo, sonst Demo), Schema 2/3
+  in `schema.ts` (auch `@cortex/lagebild/schema` für den Browser), Artikeltext in `article.ts`, Testfolge in `beispiel.ts`.
+  KI-Werkzeuge dazu in `packages/ai/src/lagebild-tools.ts`.
 - `packages/markets`: Marktdaten hinter `MarketProvider` (`yahoo.ts` über yahoo-finance2, `mock.ts`), Zwischenspeicher
   in `index.ts`; Typen und Schemas auch als `@cortex/markets/types` für den Browser.
 - `apps/web`: Next.js 16 (App Router, Turbopack), Tailwind 4, shadcn/ui als Basis.
@@ -70,6 +76,8 @@ pnpm --filter @cortex/web lighthouse      # nach pnpm build && pnpm start
   - Server: `src/lib/vault.ts` hält einen Vault-Service pro Prozess (Schlüssel mit `SERVICE_VERSION` und
     `PARSER_VERSION`). API: `/api/notes` (Liste, `?q=` Suche), `/api/notes/[...path]` (GET; PATCH setzt Frontmatter-Felder), `/api/tasks` (GET; POST
     hakt ab, nur gleiche Herkunft und JSON), `/api/views/[view]` (projects, courses, goals, graph), `/api/calendar?from&to`, `/api/github`, `/api/events` (SSE),
+    `/api/lagebild` (Folge, Tage, letzter Lauf), `/api/lagebild/run` (Tages-Update im Lagebild-Repo starten), Screen
+    `lagebild/`, Server-Teil `src/lib/lagebild.ts`. Fragen von außen ins Dock über `askAbout()` in `chat-client.ts`.
     `/api/markets` (Kurse), `/api/markets/history`, `/api/markets/search`, `/api/dashboard` (GET; POST pin, unpin,
     watchlist). Bühne in `components/visuals/` (`chart.tsx`, `blocks.tsx`, `visual-card.tsx`, `stage.tsx`, nachgeladen
     über `lazy-stage.tsx`), Zustand in `src/lib/stage-store.ts`, Server-Teil `src/lib/markets.ts`, Screen `maerkte/`.

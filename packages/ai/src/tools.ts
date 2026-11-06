@@ -7,6 +7,7 @@ import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
 import type { CalendarEvent, TaskRow } from '@cortex/vault';
 import { z } from 'zod';
+import { LAGEBILD_TOOL_LABELS, createLagebildTools } from './lagebild-tools';
 import { STAGE_TOOL_LABELS, createStageTools } from './stage-tools';
 import type { ToolContext } from './types';
 
@@ -21,6 +22,7 @@ export const SCREENS = {
   uni: '/uni',
   brain: '/brain',
   maerkte: '/maerkte',
+  lagebild: '/lagebild',
 } as const;
 
 const MAX_BODY = 14_000;
@@ -47,6 +49,7 @@ export const TOOL_LABELS: Record<string, string> = {
   create_task: 'Aufgabe vorschlagen',
   add_inbox_note: 'In die Inbox schreiben',
   ...STAGE_TOOL_LABELS,
+  ...LAGEBILD_TOOL_LABELS,
 };
 
 const json = (value: unknown) => JSON.stringify(value);
@@ -412,5 +415,6 @@ export function createTools(ctx: ToolContext): BetaRunnableTool[] {
     createTask,
     addInboxNote,
     ...createStageTools(ctx),
+    ...(ctx.lagebild ? createLagebildTools({ ...ctx, lagebild: ctx.lagebild }) : []),
   ];
 }

@@ -40,7 +40,11 @@ test('Todos: Abhaken schreibt in die Tabelle, committet und lässt sich rückgä
   await expect.poll(() => historyLog()[0]).toBe('cortex: Aufgabe erledigt: A0001 Hochbeet bauen');
   // Aus „Offen“ verschwunden, unter „Erledigt“ zu finden
   await expect(page.getByRole('checkbox', { name: 'Hochbeet bauen erledigt' })).toHaveCount(0);
-  await page.getByRole('button', { name: /^Erledigt/ }).click();
+  // Reiter „Erledigt“ (nicht der gleichnamige Knopf einer Nachfrage)
+  await page
+    .getByRole('group', { name: 'Offen oder erledigt' })
+    .getByRole('button', { name: /^Erledigt/ })
+    .click();
   await expect(page.getByRole('checkbox', { name: 'Hochbeet bauen wieder öffnen' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Rückgängig' }).click();

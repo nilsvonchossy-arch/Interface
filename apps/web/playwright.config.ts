@@ -56,6 +56,9 @@ export default defineConfig({
       CORTEX_AI: 'mock',
       // Erfundene Kurse statt Yahoo.
       CORTEX_MARKET: 'mock',
+      // Erfundene Lagebild-Folge, Player ohne fremde Seite.
+      CORTEX_LAGEBILD: 'mock',
+      CORTEX_LAGEBILD_URL: `http://localhost:${PORT}/lagebild-player-test/`,
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

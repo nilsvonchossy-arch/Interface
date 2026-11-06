@@ -425,3 +425,42 @@ Ideen für später:
 - **L5 💡 Vergleich im Chart** („DAX gegen MSCI World, 1 Jahr“): mehrere Kursreihen, auf 100 normiert.
 - **L6 💡 Kurs-Alarm** („Sag Bescheid, wenn Bitcoin unter 60.000 fällt“), braucht einen Zeitplan (Phase 6).
 - **L7 💡 Bilder aus dem Vault** auf der Bühne zeigen (Anhänge), statt nur Adressen aus dem Netz.
+
+## 14. Phase 6: Agenten, zuerst Lagebild (6.11.2026)
+
+Befund (6.11., nur gelesen): Lagebild startet jeden Morgen, überspringt das Update aber, weil im Repo kein Secret
+`ANTHROPIC_API_KEY` liegt („Kein ANTHROPIC_API_KEY gesetzt – Tages-Update übersprungen“). Den Branch `daten` gibt es
+deshalb nicht; vorhanden sind die Demo-Folge (27.10.) und `folgen/2026-10-29.json` (von Hand erstellt). Jobfinder
+läuft täglich (`jobs.db` im Branch `state`, ein Issue pro Tag). TT-Automation und ki-agenten-portfolio haben keine
+Workflows.
+
+Entscheidungen des Nutzers (6.11.):
+
+- **LB1 ✅ Eigener Bereich „Lagebild“** in Cortex (neuer Punkt in der Sidebar, Taste G dann L). Oben die Folge im
+  Original-Player (Lagebild-App von GitHub Pages, lädt erst nach Klick), darunter jede Meldung als Karte: Format
+  (Im Fokus, Aufmacher, Meldung, Kurz notiert), Relevanz, Zahl, Vergleich, Termin, Hintergrund, Zeitleiste,
+  Akteure, Ursache-Wirkung, alle geprüften Fakten, Quellen. Heute zeigt die ersten drei Meldungen als Tagesbriefing.
+- **LB2 ✅ Nachfragen**: Knopf an jeder Meldung legt die Frage ins KI-Dock und schickt die Meldung als Kontext mit.
+  Die KI antwortet aus den geprüften Fakten und dem Volltext der Quellen (Werkzeuge `lagebild_briefing`,
+  `lagebild_story`, `lagebild_source`). Artikel nur von Adressen, die Lagebild selbst als Quelle nennt.
+- **LB3 ✅ Lagebild selbst verbessern** (eigene Sitzung, PR im Lagebild-Repo): Hintergrund mit zweiter Quelle,
+  Format `fokus` für große Enthüllungen, Sonnet 5.5 für Auswahl und Faktencheck, neue Einblendungen
+  (Zeitleiste, „Wer steht wo“, Ursache-Wirkung) als Erklär-Animationen statt Videoclips. Datenschema 3, nur
+  zusätzliche Felder; Cortex zeigt sie schon an, wenn sie kommen.
+
+Umgesetzt in Cortex:
+
+- `packages/lagebild`: Folgen laden (täglicher Lauf auf GitHub Pages, sonst `folgen/` im Repo, sonst Demo),
+  Schema 2 und 3 nachsichtig prüfen, Artikeltext aus HTML lesen, Zwischenspeicher 10 min. `CORTEX_LAGEBILD=mock`
+  für Tests (erfundene Folge).
+- „Folge jetzt starten“ löst den Workflow `update.yml` im Lagebild-Repo aus (nur nach Rückfrage, über die
+  gh-Anmeldung).
+
+Offen:
+
+- **LB4 💡 Dein Schritt:** eigener Claude-Schlüssel für Lagebild als Secret `ANTHROPIC_API_KEY` im Lagebild-Repo
+  (Settings → Secrets → Actions). Erst dann gibt es tägliche Folgen. (Das Verbot von `ANTHROPIC_API_KEY` gilt für
+  Cortex und das Terminal, nicht für die Secrets von GitHub Actions.)
+- **LB5 🟡** Ergebnisse der Agenten als Notizen im Vault (Gate von Phase 6): Ablage noch offen (Vorschlag
+  `outputs/agenten/<agent>/`).
+- **LB6 🟡** Jobfinder, TT-Automation, ki-agenten-portfolio im Agenten-Screen: Rollen und Ablage der Jobs noch offen.

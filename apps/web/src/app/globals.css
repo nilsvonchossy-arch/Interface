@@ -366,6 +366,15 @@
   animation: grow-y 700ms var(--ease-expo) backwards;
   animation-delay: calc(var(--chart-delay, 160ms) + var(--k, 0) * 18ms);
 }
+/* Lagebild: Globus im Vorschaubild dreht sich langsam (nur transform) */
+@keyframes globe-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lagebild-globe {
+  animation: globe-spin 90s linear infinite;
+}
 .chart-span {
   transform-origin: left;
   animation: grow-x 700ms var(--ease-expo) backwards;
@@ -469,6 +478,7 @@
   .chart-reveal,
   .chart-bar,
   .chart-span,
+  .lagebild-globe,
   .stage-in,
   .stage-panel-in,
   .intro-bg,

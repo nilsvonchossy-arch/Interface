@@ -123,6 +123,82 @@ const issueSchema = z.object({
 
 const FULL_NAME = /^[\w.-]+\/[\w.-]+$/;
 
+/** Token für andere Server-Module (z. B. Lagebild), null ohne Anmeldung. */
+export function githubToken(): Promise<string | null> {
+  return isMock() ? Promise.resolve(null) : token().catch(() => null);
+}
+
+/**
+ * Workflow in einem eigenen Repo starten (workflow_dispatch). Nur auf ausdrücklichen Klick des Nutzers.
+ * Braucht ein Token mit Recht „Actions: Schreiben“ (die gh-Anmeldung hat es meist).
+ */
+export async function dispatchWorkflow(
+  repo: string,
+  workflow: string,
+  inputs: Record<string, string> = {},
+  ref = 'main',
+): Promise<void> {
+  if (!FULL_NAME.test(repo) || !/^[\w.-]+\.ya?ml$/.test(workflow)) throw new GitHubError('Ungültiger Workflow');
+  if (isMock()) return;
+  const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${await token()}`,
+      accept: 'application/vnd.github+json',
+      'x-github-api-version': '2022-11-28',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ ref, inputs }),
+  });
+  if (res.status === 403 || res.status === 404) {
+    throw new GitHubError('Kein Recht, den Workflow zu starten (Token braucht „Actions: Schreiben“)');
+  }
+  if (!res.ok) throw new GitHubError(`GitHub antwortet mit ${res.status}`);
+}
+
+export interface WorkflowRun {
+  status: string;
+  conclusion: string | null;
+  createdAt: string;
+  url: string;
+  event: string;
+}
+
+/** Letzte Läufe eines Workflows (nur lesend) */
+export async function workflowRuns(repo: string, workflow: string): Promise<WorkflowRun[]> {
+  if (isMock())
+    return [
+      {
+        status: 'completed',
+        conclusion: 'success',
+        createdAt: '2026-11-05T06:42:00Z',
+        url: 'https://github.com',
+        event: 'schedule',
+      },
+    ];
+  const data = await api(
+    `/repos/${repo}/actions/workflows/${workflow}/runs?per_page=5`,
+    z.object({
+      workflow_runs: z.array(
+        z.object({
+          status: z.string(),
+          conclusion: z.string().nullable(),
+          created_at: z.string(),
+          html_url: z.string(),
+          event: z.string(),
+        }),
+      ),
+    }),
+  );
+  return data.workflow_runs.map((r) => ({
+    status: r.status,
+    conclusion: r.conclusion,
+    createdAt: r.created_at,
+    url: r.html_url,
+    event: r.event,
+  }));
+}
+
 export function isMock(): boolean {
   return process.env.CORTEX_GITHUB === 'mock';
 }

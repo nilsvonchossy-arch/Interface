@@ -1,5 +1,6 @@
 // Gemeinsame Typen des KI-Kerns. Alles hier ist JSON-serialisierbar (Ereignisse gehen per SSE an den Browser).
 
+import type { Lagebild } from '@cortex/lagebild';
 import type { Markets } from '@cortex/markets';
 import type { Vault } from '@cortex/vault';
 import type { Visual } from './visuals';
@@ -12,6 +13,8 @@ export interface UiState {
   note?: string | undefined;
   /** Datum im Kalender, falls vorhanden */
   date?: string | undefined;
+  /** Lagebild-Meldung, zu der der Nutzer nachfragt (Knopf „Nachfragen“) */
+  lagebild?: { date: string; story: string } | undefined;
 }
 
 export type ProposalAction =
@@ -58,6 +61,8 @@ export interface ToolContext {
   repoStatus?: ((repo: string) => Promise<unknown>) | undefined;
   /** Marktdaten (Yahoo oder Testdaten), optional */
   markets?: Markets | undefined;
+  /** Lagebild-Folgen (tägliches News-Update), optional */
+  lagebild?: Lagebild | undefined;
   /** Vorschläge ablegen, die der Nutzer bestätigen muss */
   propose: (title: string, detail: string, action: ProposalAction) => Proposal;
   emit: (event: ChatEvent) => void;

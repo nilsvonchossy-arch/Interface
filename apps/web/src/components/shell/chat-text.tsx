@@ -56,6 +56,23 @@ export function ChatText({ text }: { text: string }) {
         const lines = block.split('\n');
         const bullet = /^\s*[-*•]\s+/;
         const numbered = /^\s*\d+[.)]\s+/;
+        // „Hintergrund:“ gefolgt von einer Liste: Zwischenüberschrift plus Liste
+        if (lines.length > 1 && /:\s*$/.test(lines[0]!) && lines.slice(1).every((l) => bullet.test(l))) {
+          return (
+            <div key={i} className="space-y-1">
+              <p className="font-medium text-fg">
+                <Inline text={lines[0]!.replace(/^#{1,4}\s+/, '')} />
+              </p>
+              <ul className="list-disc space-y-1 pl-4 marker:text-fg-3">
+                {lines.slice(1).map((l, j) => (
+                  <li key={j}>
+                    <Inline text={l.replace(bullet, '')} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        }
         if (lines.every((l) => bullet.test(l))) {
           return (
             <ul key={i} className="list-disc space-y-1 pl-4 marker:text-fg-3">

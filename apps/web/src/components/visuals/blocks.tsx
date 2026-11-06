@@ -153,7 +153,12 @@ export function TimelineView({ spec }: { spec: TimelineSpec }) {
     <div className="relative">
       <div className="relative ml-[38%] h-5 text-[10px] text-fg-3" aria-hidden>
         {[0, 0.5, 1].map((f) => (
-          <span key={f} className="absolute -translate-x-1/2" style={{ left: `${f * 100}%` }}>
+          // Ränder bündig, damit Anfang und Ende nicht abgeschnitten werden
+          <span
+            key={f}
+            className={cn('absolute whitespace-nowrap', f === 0 ? '' : f === 1 ? '-translate-x-full' : '-translate-x-1/2')}
+            style={{ left: `${f * 100}%` }}
+          >
             {shortDay(start + f * span)}
           </span>
         ))}
