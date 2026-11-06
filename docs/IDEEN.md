@@ -53,7 +53,7 @@ Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20. Haiku 5.5 ist so gün
 kleine Evaluation mit 15–20 typischen Fragen an deinen Vault, wie im ki-agenten-portfolio, dann pro Aufgabe
 das günstigste Modell, das besteht.
 
-**A4 🟡 (vertagt auf Phase 7) Eigener Server-Prozess spätestens für die Stimme.** Watcher, SQLite, Agent-Runner und
+**A4 🟡 (vertagt auf Stufe 2 der Stimme, siehe ST8) Eigener Server-Prozess spätestens für die Stimme.** Watcher, SQLite, Agent-Runner und
 Sprach-Streaming sind langlebige Prozesse. Next.js-Route-Handler können keine WebSockets. Phase 0 löst das
 mit einem Singleton im Next-Server, das reicht für Text und Live-Updates (SSE). Vor Phase 4 entscheiden:
 (a) Next behalten und einen kleinen Hono-Server (`apps/server`) für Stimme und Agenten daneben stellen, oder
@@ -483,3 +483,45 @@ Meldung, sie kommt erst mit ihrer Karte).
 
 Adapter (A1) steckt in Cortex (`packages/agents/src/registry.ts`, Felder wie `cortex.agent.json`), weil die
 Agenten-Repos dafür nicht geändert werden müssen. Eine `cortex.agent.json` in jedem Repo bleibt als spätere Option.
+
+## 15. Phase 7: Stimme, Stufe 1 (6.11.2026)
+
+Wunsch des Nutzers (6.11.): Schlüssel erst ganz am Ende einrichten, bis dahin ohne weiterbauen. Deshalb jetzt Stufe 1
+(Web Speech API, braucht keinen Schlüssel); Stufe 2 mit Streaming-Anbietern kommt zusammen mit den Schlüsseln.
+
+Umgesetzt:
+
+- **ST1 ✅ Schnittstellen** `SpeechToText` und `TextToSpeech` in `packages/voice` (ohne Abhängigkeiten, auch im
+  Browser). Stufe 1 setzt sie mit der Web Speech API um (`apps/web/src/lib/voice/web-speech.ts`), die Tests mit einer
+  gespielten Stimme (`fake.ts`, nur mit `localStorage` „cortex-voice-provider“ = „fake“).
+- **ST2 ✅ Bedienung im KI-Dock:** Mikrofon halten = Push-to-talk (Loslassen schickt ab), antippen = zuhören bis zur
+  ersten Pause, Freisprechen = Gespräch ohne Klicks. Esc oder der Stopp-Knopf unterbricht sofort (Vorlesen und Anfrage).
+  Im Freisprech-Modus unterbricht auch Dazwischenreden; das Echo der eigenen Stimme wird erkannt und ignoriert
+  (`isBargeIn`: Stoppwort oder mindestens zwei Wörter, die nicht im Vorgelesenen stehen).
+- **ST3 ✅ Satzweise vorlesen:** Der Antwortstrom geht durch `SentenceStream`. Jeder fertige Satz geht sofort an die
+  Stimme, Markdown, Wikilinks und Links werden zu lesbarem Text, Tabellen und Code fallen weg. Kein Satzende nach
+  Zahlen („6. November“) oder Abkürzungen („z. B.“); der erste Satz wird nach spätestens 90 Zeichen an einer Pause
+  getrennt, damit die erste Silbe schnell kommt.
+- **ST4 ✅ KI im Sprachmodus:** Die Frage trägt `ui.voice`. Der Systemtext (Abschnitt `<stimme>`) verlangt kurze,
+  ganze Sätze ohne Listen und Links, erst einen kurzen Satz, dann Werkzeuge; Details auf die Bühne. Aufwand `low`
+  statt `medium` für eine schnellere erste Silbe.
+- **ST5 ✅ Latenz und Debug-Overlay:** Jede gesprochene Frage misst Ende der Frage → abgeschickt → erster Text →
+  erster Satz → erste Silbe. Anzeige unten links (Einstellungen im Dock oder Befehlspalette „Latenz-Anzeige“),
+  grün bis 1,5 s.
+- **ST6 ✅ Einstellungen** im Dock: Vorlesestimme (Gerätestimmen zuerst, Online-Stimmen markiert), Tempo, Probe
+  hören, Latenz-Anzeige. Gespeichert nur im Browser des Geräts.
+
+Hinweise und Vorschläge:
+
+- **ST7 💡 Datenschutz Stufe 1:** Chrome und Edge schicken die Aufnahme zur Erkennung an ihren Dienst (Google bzw.
+  Microsoft), Safari an Apple. Cortex nutzt die Erkennung auf dem Gerät, wenn der Browser sie anbietet
+  (`processLocally`), und sagt das in den Einstellungen. Vorlesen nutzt Gerätestimmen; Online-Stimmen (z. B. Edge
+  „Natural“) klingen besser, schicken aber den Antworttext an Microsoft. Steht so in den Einstellungen.
+- **ST8 🟡 Stufe 2 (mit den Schlüsseln am Ende):** Streaming-Erkennung und Stimme bei Anbietern deiner Wahl (Plan:
+  z. B. Deepgram und ElevenLabs). Dafür braucht es erst A4 (eigener Prozess für WebSockets); Stufe 1 läuft komplett
+  im Browser und braucht ihn nicht. Entscheidung offen: welche Anbieter.
+- **ST9 🟡 Gate-Abnahme mit echter KI:** 1,5 s bis zur ersten Silbe lässt sich erst mit `CORTEX_CLAUDE_KEY` messen
+  (mit der Test-KI kommt die erste Silbe sofort). Am Ende zusammen mit den Schlüsseln, Overlay zeigt die Werte.
+- **ST10 💡 Tastenkürzel für Push-to-talk** (z. B. Leertaste halten, solange kein Feld den Fokus hat). Noch nicht
+  gebaut, weil Leertaste sonst Knöpfe auslöst.
+- **ST11 💡 Mikrofon auf iPad und Handy** braucht HTTPS (Phase 8, A6). Bis dahin nur am PC (localhost).

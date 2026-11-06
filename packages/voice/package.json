@@ -1,0 +1,22 @@
+{
+  "name": "@cortex/voice",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stimme in Cortex: Schnittstellen SpeechToText/TextToSpeech, Sätze für die Sprachausgabe, Unterbrechen, Latenz. Ohne Abhängigkeiten, läuft im Browser.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "eslint": "^9.39.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.1.0"
+  }
+}

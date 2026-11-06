@@ -3,7 +3,7 @@
 import type { NoteSummary, SearchHit } from '@cortex/vault';
 import { useTheme } from 'next-themes';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { FileText, Monitor, Moon, Sparkles, Sun, SwatchBook } from 'lucide-react';
+import { AudioLines, FileText, Monitor, Moon, Sparkles, Sun, SwatchBook, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   Command,
@@ -16,8 +16,9 @@ import {
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
 import { useUi } from '@/lib/ui-store';
+import { loadVoiceController, setVoiceSettings, voiceStore } from '@/lib/voice/store';
 import { SCREENS } from './nav';
-import { useOpenDock } from './use-open-dock';
+import { useOpenDock, useShowDock } from './use-open-dock';
 import { useNavigate } from './use-navigation';
 
 /** Teilwort-Suche: Treffer am Wortanfang zählen mehr. Unscharfe Suche findet zu viel Unpassendes. */
@@ -33,6 +34,7 @@ export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
   const openDock = useOpenDock();
+  const openDockIfClosed = useShowDock();
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
@@ -140,6 +142,25 @@ export function CommandPalette() {
                     <CommandShortcut>
                       <Kbd keys={['mod', 'J']} />
                     </CommandShortcut>
+                  </CommandItem>
+                  <CommandItem
+                    value="stimme freisprechen sprechen mikrofon"
+                    onSelect={() =>
+                      run(() => {
+                        openDockIfClosed();
+                        void loadVoiceController().then((c) => c.setHandsFree(!voiceStore.getState().handsFree));
+                      })
+                    }
+                  >
+                    <AudioLines />
+                    Freisprechen ein oder aus
+                  </CommandItem>
+                  <CommandItem
+                    value="stimme latenz debug anzeige"
+                    onSelect={() => run(() => setVoiceSettings({ debug: !voiceStore.getState().debug }))}
+                  >
+                    <Timer />
+                    Stimme: Latenz-Anzeige ein oder aus
                   </CommandItem>
                   <CommandItem value="styleguide design system" onSelect={() => run(() => navigate('/design'))}>
                     <SwatchBook />

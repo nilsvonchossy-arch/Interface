@@ -145,7 +145,17 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
               .slice(0, 12)
               .map((e) => eventLine(e, timeZone)),
           });
-          result = await runChat({ client, history: conv.messages, userText: input.text, context, tools, emit: track, signal });
+          result = await runChat({
+            client,
+            history: conv.messages,
+            userText: input.text,
+            context,
+            tools,
+            emit: track,
+            signal,
+            // Gesprochene Fragen: weniger Überlegen, damit die erste Silbe schnell kommt
+            effort: input.ui.voice ? 'low' : 'medium',
+          });
         } else {
           result = await runMockChat({ history: conv.messages, userText: input.text, tools, emit: track, today, ui: input.ui });
         }

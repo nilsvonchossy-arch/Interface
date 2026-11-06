@@ -10,6 +10,7 @@ import { UiStoreProvider, useUi } from '@/lib/ui-store';
 import { LazyStage } from '../visuals/lazy-stage';
 import { cn } from '@/lib/utils';
 import { VaultEventsProvider } from '@/lib/vault-events';
+import { hydrateVoiceSettings, useVoice } from '@/lib/voice/store';
 import { KiDock } from './ki-dock';
 import { MobileNav } from './mobile-nav';
 import { SCREENS } from './nav';
@@ -20,11 +21,14 @@ import { useLeaving, useLinkCapture, useNavigate } from './use-navigation';
 // Erst laden, wenn sie zum ersten Mal geöffnet werden: spart JavaScript beim Start.
 const CommandPalette = dynamic(() => import('./command-palette').then((m) => m.CommandPalette), { ssr: false });
 const MobileKiDock = dynamic(() => import('./ki-dock-mobile').then((m) => m.MobileKiDock), { ssr: false });
+const VoiceDebug = dynamic(() => import('../voice/voice-debug').then((m) => m.VoiceDebug), { ssr: false });
 
 function LazyOverlays() {
   const paletteOpen = useUi((s) => s.paletteOpen);
   const mobileDockOpen = useUi((s) => s.mobileDockOpen);
   const [needed, setNeeded] = useState({ palette: false, dock: false });
+  const voiceDebug = useVoice((s) => s.debug);
+  useEffect(() => hydrateVoiceSettings(), []);
   if ((paletteOpen && !needed.palette) || (mobileDockOpen && !needed.dock)) {
     setNeeded({ palette: needed.palette || paletteOpen, dock: needed.dock || mobileDockOpen });
   }
@@ -32,6 +36,7 @@ function LazyOverlays() {
     <>
       {needed.palette && <CommandPalette />}
       {needed.dock && <MobileKiDock />}
+      {voiceDebug && <VoiceDebug />}
     </>
   );
 }

@@ -16,6 +16,8 @@ export interface UiState {
   date?: string | undefined;
   /** Lagebild-Meldung, zu der der Nutzer nachfragt (Knopf „Nachfragen“) */
   lagebild?: { date: string; story: string } | undefined;
+  /** Frage kam per Stimme, die Antwort wird vorgelesen (Phase 7) */
+  voice?: boolean | undefined;
 }
 
 export type ProposalAction =

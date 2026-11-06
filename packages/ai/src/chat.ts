@@ -54,6 +54,8 @@ export interface RunChatOptions {
   signal?: AbortSignal | undefined;
   model?: string;
   maxIterations?: number;
+  /** low für gesprochene Fragen (schnellere erste Silbe), sonst medium */
+  effort?: 'low' | 'medium';
 }
 
 class TruncatedToolInput extends Error {}
@@ -130,8 +132,8 @@ export async function runChat(opts: RunChatOptions): Promise<ChatResult> {
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools,
       messages,
-      // medium: mehrstufige Werkzeugnutzung (Kalender und Aufgaben lesen, dann antworten)
-      output_config: { effort: 'medium' },
+      // medium: mehrstufige Werkzeugnutzung (Kalender und Aufgaben lesen, dann antworten); low bei Spracheingabe
+      output_config: { effort: opts.effort ?? 'medium' },
       cache_control: { type: 'ephemeral' },
       // Lehnt ein Sicherheitsfilter ab, übernimmt serverseitig ein passendes Ersatzmodell.
       betas: ['server-side-fallback-2026-07-01'],

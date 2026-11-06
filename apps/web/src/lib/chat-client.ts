@@ -171,9 +171,18 @@ async function readEvents(body: ReadableStream<Uint8Array>, onEvent: (e: ChatEve
   }
 }
 
-export async function sendChat(text: string, ui: ChatUiState, onUi: (action: UiAction) => void): Promise<void> {
+/**
+ * Frage senden. observe bekommt zusätzlich jedes Ereignis dieser Antwort (Stimme liest mit).
+ * Ergebnis: false, wenn nichts gesendet wurde (leer, schon eine Antwort unterwegs, Fehler vor dem Strom).
+ */
+export async function sendChat(
+  text: string,
+  ui: ChatUiState,
+  onUi: (action: UiAction) => void,
+  observe?: (event: ChatEvent) => void,
+): Promise<boolean> {
   const question = text.trim();
-  if (!question || get().streaming) return;
+  if (!question || get().streaming) return false;
   const at = new Date().toISOString();
   set({
     streaming: true,
@@ -196,12 +205,17 @@ export async function sendChat(text: string, ui: ChatUiState, onUi: (action: UiA
         notice: data.error ?? `Fehler ${res.status}`,
         ...(data.code === 'no_key' ? { ready: false } : {}),
       });
-      return;
+      return false;
     }
-    await readEvents(res.body, (e) => apply(e, onUi));
+    await readEvents(res.body, (e) => {
+      apply(e, onUi);
+      observe?.(e);
+    });
+    return true;
   } catch (err) {
     const aborted = err instanceof DOMException && err.name === 'AbortError';
     patchLive((t) => ({ ...t, error: aborted ? 'Abgebrochen' : 'Verbindung unterbrochen' }));
+    return true;
   } finally {
     controller = null;
     set({ streaming: false });

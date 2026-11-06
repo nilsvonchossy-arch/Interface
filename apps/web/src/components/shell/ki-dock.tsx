@@ -1,7 +1,8 @@
 'use client';
 
 import type { ChatTurn, Proposal, ToolChip as ToolChipData, UiAction } from '@cortex/ai';
-import { ArrowUp, Check, KeyRound, Mic, Presentation, Sparkles, Square, SquarePen, Wrench, X } from 'lucide-react';
+import { ArrowUp, Check, KeyRound, Presentation, SlidersHorizontal, Sparkles, Square, SquarePen, Wrench, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,13 @@ import { brainHref } from '@/lib/format';
 import { showOnStage } from '@/lib/stage-store';
 import { useUi } from '@/lib/ui-store';
 import { cn } from '@/lib/utils';
+import { loadVoiceController, registerVoiceSender, useVoice, voiceStore, type VoiceSender } from '@/lib/voice/store';
+import { HandsFreeButton, MicButton, VoiceStatusText, useVoiceEscape } from '../voice/voice-controls';
 import { ChatText } from './chat-text';
 import { useNavigate } from './use-navigation';
+
+// Stimm-Einstellungen erst beim Öffnen laden
+const VoiceSettings = dynamic(() => import('../voice/voice-settings').then((m) => m.VoiceSettings), { ssr: false });
 
 // KI-Dock (Phase 4): Chat mit Claude über den Vault. Antworten kommen Wort für Wort, Werkzeug-Aufrufe erscheinen
 // als Chips, schreibende Aktionen als Vorschlag mit „Ausführen“ und „Nein“.
@@ -119,17 +125,50 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
     input.current?.focus();
   };
 
+  // Stimme (Phase 7): gesprochene Fragen gehen über dieses Dock, mit Seite und Bezug wie getippte.
+  const voiceStatus = useVoice((s) => s.status);
+  const interim = useVoice((s) => s.interim);
+  const voiceError = useVoice((s) => s.error);
+  const [voicePanel, setVoicePanel] = useState(false);
+  const voiceSend = useRef<VoiceSender | null>(null);
+  useEffect(() => {
+    voiceSend.current = (text, observe) => {
+      setDraft('');
+      setContext(null);
+      return sendChat(text, { ...currentUi(pathname), ...(context?.ui ?? {}), voice: true }, onUi, observe);
+    };
+  });
+  useEffect(() => registerVoiceSender((text, observe) => voiceSend.current?.(text, observe) ?? Promise.resolve(false)), []);
+  useVoiceEscape();
+  const hearing = voiceStatus === 'listening' && interim !== '';
+  const voiceBusy = voiceStatus === 'thinking' || voiceStatus === 'speaking';
+  const stop = () => (voiceBusy ? void loadVoiceController().then((c) => c.interrupt()) : stopChat());
+
   return (
     <div className="relative flex h-full flex-col">
       <header className="flex shrink-0 items-center gap-2 px-6 pt-5 pb-2">
         <span className="flex size-8 items-center justify-center rounded-full bg-lavender-soft text-ink" aria-hidden>
           <Sparkles className="size-4" />
         </span>
-        <span className="text-lg font-semibold tracking-[-0.01em]">Cortex KI</span>
-        {mode === 'mock' && <Chip className="ml-1">Test-KI</Chip>}
+        <span className="text-lg font-semibold tracking-[-0.01em] whitespace-nowrap">Cortex KI</span>
+        {mode === 'mock' && <Chip className="ml-1 shrink-0">Test-KI</Chip>}
         <div className="ml-auto flex items-center gap-1">
+          <Tip label="Stimme einstellen" side="bottom" align="end">
+            <button
+              type="button"
+              onClick={() => setVoicePanel((v) => !v)}
+              aria-label="Stimme einstellen"
+              aria-expanded={voicePanel}
+              className={cn(
+                'flex size-8 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg',
+                voicePanel && 'bg-surface-2 text-fg',
+              )}
+            >
+              <SlidersHorizontal className="size-4" />
+            </button>
+          </Tip>
           {turns.length > 0 && (
-            <Tip label="Neues Gespräch">
+            <Tip label="Neues Gespräch" side="bottom" align="end">
               <button
                 type="button"
                 onClick={() => {
@@ -154,6 +193,8 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
           </button>
         </div>
       </header>
+
+      {voicePanel && <VoiceSettings onClose={() => setVoicePanel(false)} />}
 
       <div
         ref={scroller}
@@ -184,6 +225,23 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
             {notice}
           </p>
         )}
+        {voiceError && (
+          <p
+            className="mb-2 flex items-center gap-2 rounded-2xl bg-pink-soft px-3.5 py-2 text-xs text-danger-fg dark:bg-danger/15"
+            role="alert"
+            data-testid="voice-error"
+          >
+            <span className="min-w-0 flex-1">{voiceError}</span>
+            <button
+              type="button"
+              onClick={() => voiceStore.setState({ error: null })}
+              aria-label="Hinweis schließen"
+              className="rounded-full p-0.5 hover:bg-surface"
+            >
+              <X className="size-3.5" />
+            </button>
+          </p>
+        )}
         {context && (
           <p
             className="mb-2 flex items-center gap-2 rounded-2xl bg-accent-soft px-3.5 py-2 text-xs text-accent-fg"
@@ -207,7 +265,8 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
           <textarea
             ref={input}
             id={inputId}
-            value={draft}
+            value={hearing ? interim : draft}
+            readOnly={hearing}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -217,18 +276,15 @@ export function DockContent({ onClose, active = true }: { onClose: () => void; a
             }}
             rows={2}
             maxLength={4000}
-            placeholder="Frag Cortex …"
+            placeholder={voiceStatus === 'listening' ? 'Sprich, ich höre zu …' : 'Frag Cortex …'}
             className="block w-full resize-none bg-transparent px-4 pt-3 text-ui outline-none placeholder:text-fg-3"
           />
           <div className="flex items-center gap-1 px-2 pb-2">
-            <Tip label="Spracheingabe kommt in Phase 7">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Spracheingabe (ab Phase 7)" disabled>
-                <Mic />
-              </Button>
-            </Tip>
-            <span className="ml-auto text-2xs text-fg-3">{streaming ? 'antwortet …' : 'Enter senden'}</span>
-            {streaming ? (
-              <Button type="button" size="icon-sm" aria-label="Antwort stoppen" onClick={stopChat}>
+            <MicButton />
+            <HandsFreeButton />
+            <VoiceStatusText fallback={streaming ? 'antwortet …' : 'Enter senden'} />
+            {streaming || voiceBusy ? (
+              <Button type="button" size="icon-sm" aria-label={voiceBusy ? 'Unterbrechen' : 'Antwort stoppen'} onClick={stop}>
                 <Square className="size-3 fill-current" />
               </Button>
             ) : (

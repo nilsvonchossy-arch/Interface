@@ -343,3 +343,44 @@ test('Screenshots Phase 6 Agenten', async ({ browser, baseURL }) => {
     }
   }
 });
+
+// Abnahme Phase 7, Stimme (gespielte Stimme und KI): Einstellungen, Zuhören mit Zwischentext, Vorlesen mit Latenz-Anzeige.
+test('Screenshots Phase 7 Stimme', async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const base = baseURL!;
+  const out = path.resolve(import.meta.dirname, '../../../docs/screens/phase-7');
+  mkdirSync(out, { recursive: true });
+  await warmUp(browser, ['/']);
+  for (const theme of ['light', 'dark'] as const) {
+    const context = await browser.newContext({ ...DESKTOP, baseURL: base });
+    await context.addInitScript((t) => {
+      localStorage.setItem('cortex-theme', t);
+      localStorage.setItem('cortex-voice-provider', 'fake');
+      localStorage.setItem('cortex-voice', JSON.stringify({ debug: true, rate: 1.05, voiceId: null }));
+    }, theme);
+    const page = await context.newPage();
+    await page.goto('/');
+    const dock = page.getByTestId('ki-dock');
+    await dock.getByTestId('chat-log').and(page.locator('[data-loaded="true"]')).waitFor();
+    const fresh = dock.getByRole('button', { name: 'Neues Gespräch' });
+    if (await fresh.isVisible()) await fresh.click();
+    await dock.getByRole('button', { name: 'Stimme einstellen' }).click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(out, `stimme-einstellungen-${theme}-desktop.png`) });
+    await dock.getByRole('button', { name: 'Einstellungen schließen' }).click();
+    await dock.getByTestId('voice-mic').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__cortexVoice?.listening() === true);
+    await page.evaluate(() => window.__cortexVoice!.hear('Was steht diese Woche'));
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(out, `stimme-zuhoeren-${theme}-desktop.png`) });
+    await page.evaluate(() => {
+      window.__cortexVoice!.msPerWord = 600;
+      window.__cortexVoice!.say('Was steht diese Woche an?');
+    });
+    await dock.getByTestId('voice-status').and(page.locator('[data-status="speaking"]')).waitFor();
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(out, `stimme-spricht-${theme}-desktop.png`) });
+    await context.close();
+  }
+});
