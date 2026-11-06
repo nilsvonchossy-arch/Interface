@@ -5,7 +5,17 @@ export { appendTaskRow, dueFromCell, firstDate, parseTableTasks, replaceCell, sp
 export { extractLinks, frontmatterLinks, linkKey } from './links';
 export { extractInlineTags, frontmatterTags } from './tags';
 export { NOTE_TYPES, isKnownType, noteIssues, type NoteType } from './schema';
-export { CORTEX_TYPES, projectStatus, resolveType, taskStatusFromText, type CortexType, type ProjectStatus } from './typemap';
+export {
+  CORTEX_TYPES,
+  JOB_STATUS_DE,
+  jobStatus,
+  projectStatus,
+  resolveType,
+  taskStatusFromText,
+  type CortexType,
+  type JobStatus,
+  type ProjectStatus,
+} from './typemap';
 export { parseGoals, type GoalItem, type GoalSection, type GoalsFile } from './goals';
 export {
   deadlineEvents,
@@ -18,6 +28,7 @@ export {
 export {
   buildCourses,
   buildGoalNotes,
+  buildJobs,
   buildProjects,
   courseDates,
   dateLabel,
@@ -25,6 +36,7 @@ export {
   type CourseDate,
   type CourseView,
   type GoalNoteView,
+  type JobView,
   type ProjectView,
 } from './views';
 export { frontmatterSetSchema, setFrontmatter, yamlScalar, type FrontmatterSet } from './frontmatter';
@@ -66,6 +78,7 @@ export {
   type QuestionScreen,
 } from './questions';
 export { openQuestionState, type QuestionState } from './question-state';
+export { jobFileName, jobNoteContent, jobSaveSchema, type JobSave } from './jobs';
 export {
   addCard,
   emptyDashboard,

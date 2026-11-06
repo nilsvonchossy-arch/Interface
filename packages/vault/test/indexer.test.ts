@@ -159,7 +159,8 @@ describe('Index', () => {
   });
 
   it('markiert unvollständige Notizen zum Aufräumen', async () => {
-    const { vaultPath, dataDir } = tempVault({ 'Jobs/Job.md': '---\ntype: job\ncompany: Beispiel AG\nstatus: beworben\n---\n' });
+    // „beworben“ ist erlaubt (deutsche Status), „vielleicht“ nicht
+    const { vaultPath, dataDir } = tempVault({ 'Jobs/Job.md': '---\ntype: job\ncompany: Beispiel AG\nstatus: vielleicht\n---\n' });
     const vault = await open(vaultPath, dataDir);
     const [job] = vault.list();
     expect(job?.issues).toEqual(expect.arrayContaining(['role fehlt', 'url fehlt']));

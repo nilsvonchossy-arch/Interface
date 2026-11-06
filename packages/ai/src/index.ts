@@ -6,6 +6,7 @@ export { SYSTEM_PROMPT, contextMessage } from './prompt';
 export { createChatService, errorText, type ChatService, type ChatServiceOptions } from './service';
 export { openChatStore, type ChatStore, type ChatTurn, type Conversation, type ToolChip } from './store';
 export { SCREENS, TOOL_LABELS, createTools, findInboxDir, inLocalRange, inboxFileName } from './tools';
+export { AGENT_TOOL_LABELS, createAgentTools, type AgentAccess } from './agent-tools';
 export type { ChatEvent, Proposal, ProposalAction, ToolContext, UiAction, UiState } from './types';
 export { RANGE_LABEL, STAGE_TOOL_LABELS, createStageTools, marketChart, neighborhood, newVisual } from './stage-tools';
 export {

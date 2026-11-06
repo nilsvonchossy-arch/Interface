@@ -1,6 +1,8 @@
 // Chat-Dienst: hält Gespräche und Vorschläge, baut pro Frage die Werkzeuge und den Kontext und führt die Runde
 // mit Claude (oder der gespielten KI) aus. Die Web-App ruft nur diese Funktionen auf.
 
+import type { Lagebild } from '@cortex/lagebild';
+import type { AgentAccess } from './agent-tools';
 import type { Markets } from '@cortex/markets';
 import type { CalendarEvent, Vault } from '@cortex/vault';
 import { todayIn } from '@cortex/vault';
@@ -23,6 +25,7 @@ const SCREEN_LABELS: Record<string, string> = {
   '/uni': 'Uni',
   '/brain': 'Brain',
   '/maerkte': 'Märkte',
+  '/lagebild': 'Lagebild',
   '/design': 'Design System',
 };
 
@@ -38,6 +41,12 @@ export interface ChatServiceOptions {
   repoStatus?: ((repo: string) => Promise<unknown>) | undefined;
   /** Marktdaten für market_* und Kurs-Charts */
   markets?: Markets | undefined;
+  /** Lagebild-Folgen für Nachfragen */
+  lagebild?: Lagebild | undefined;
+  /** Agenten und Job-Board */
+  agents?: AgentAccess | undefined;
+  /** Agent starten nach Bestätigung (run_agent) */
+  runAgent?: ((id: string) => Promise<string>) | undefined;
   now?: () => Date;
 }
 
@@ -72,7 +81,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
   const { vault, store, timeZone } = opts;
   const mode = opts.mode ?? 'claude';
   const now = opts.now ?? (() => new Date());
-  const proposals: Proposals = createProposals(store, () => now().getTime());
+  const proposals: Proposals = createProposals(store, () => now().getTime(), { runAgent: opts.runAgent });
   const key = () => opts.apiKey ?? process.env.CORTEX_CLAUDE_KEY;
 
   const screenLabel = (route: string) =>
@@ -115,6 +124,8 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
         inboxDir: opts.inboxDir ?? findInboxDir(vault.list().map((n) => n.folder)),
         repoStatus: opts.repoStatus,
         markets: opts.markets,
+        lagebild: opts.lagebild,
+        agents: opts.agents,
         propose: (title, detail, action) => proposals.add(conv.id, title, detail, action),
         emit: track,
       });
@@ -136,7 +147,7 @@ export function createChatService(opts: ChatServiceOptions): ChatService {
           });
           result = await runChat({ client, history: conv.messages, userText: input.text, context, tools, emit: track, signal });
         } else {
-          result = await runMockChat({ history: conv.messages, userText: input.text, tools, emit: track, today });
+          result = await runMockChat({ history: conv.messages, userText: input.text, tools, emit: track, today, ui: input.ui });
         }
         conv.messages = result.messages;
         conv.turns.push(userTurn, {

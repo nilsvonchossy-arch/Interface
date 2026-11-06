@@ -3,7 +3,7 @@
 
 import { frontmatterLinks } from './links';
 import { finalGrade, type CourseResult } from './results';
-import { projectStatus, type ProjectStatus } from './typemap';
+import { jobStatus, projectStatus, type JobStatus, type ProjectStatus } from './typemap';
 import type { Frontmatter, NoteSummary, TaskRow } from './types';
 
 type TypedNote = NoteSummary & { frontmatter: Frontmatter };
@@ -209,4 +209,42 @@ export function buildGoalNotes(notes: TypedNote[]): GoalNoteView[] {
         (order.indexOf(a.horizon ?? '') + 1 || 9) - (order.indexOf(b.horizon ?? '') + 1 || 9) ||
         a.title.localeCompare(b.title, 'de'),
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bewerbungen (type: job bzw. typ: bewerbung)
+
+export interface JobView {
+  path: string;
+  title: string;
+  company: string | null;
+  role: string | null;
+  /** Einheitlicher Status; null = unbekannt */
+  status: JobStatus | null;
+  statusText: string | null;
+  url: string | null;
+  score: number | null;
+  issues: string[];
+  mtime: number;
+}
+
+export function buildJobs(notes: TypedNote[]): JobView[] {
+  return notes
+    .filter((n) => n.type === 'job')
+    .map((n) => {
+      const fm = n.frontmatter;
+      return {
+        path: n.path,
+        title: n.title,
+        company: str(fm.company) ?? str(fm.firma) ?? str(fm.unternehmen),
+        role: str(fm.role) ?? str(fm.rolle) ?? str(fm.stelle),
+        status: jobStatus(fm.status),
+        statusText: str(fm.status),
+        url: str(fm.url) ?? str(fm.link),
+        score: num(fm.score),
+        issues: n.issues,
+        mtime: n.mtime,
+      };
+    })
+    .sort((a, b) => b.mtime - a.mtime);
 }

@@ -1,0 +1,28 @@
+{
+  "name": "@cortex/lagebild",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lagebild in Cortex: Folgen laden (GitHub Pages, Repo, Demo), Schema prüfen, Quellenartikel lesen",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./labels": "./src/labels.ts",
+    "./beispiel": "./src/beispiel.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "eslint": "^9.39.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.1.0"
+  }
+}

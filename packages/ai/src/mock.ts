@@ -5,7 +5,7 @@ import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableT
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import { type ChatResult, withChips } from './chat';
 import { TOOL_LABELS } from './tools';
-import type { ChatEvent } from './types';
+import type { ChatEvent, UiState } from './types';
 
 export const MOCK_MODEL = 'mock';
 
@@ -25,6 +25,8 @@ interface MockOptions {
   tools: BetaRunnableTool[];
   emit: (event: ChatEvent) => void;
   today: string;
+  /** Wo der Nutzer ist, z. B. die Lagebild-Meldung, zu der er nachfragt */
+  ui?: UiState | undefined;
 }
 
 function addDays(iso: string, days: number): string {
@@ -58,7 +60,44 @@ export async function runMockChat(opts: MockOptions): Promise<ChatResult> {
 
   const taskId = /\b(A\d{3,})\b/i.exec(opts.userText)?.[1]?.toUpperCase();
   const market = Object.entries(MARKET_WORDS).find(([word]) => q.includes(word))?.[1];
-  if (market && /wie steht|kurs|chart|zeig/.test(q)) {
+  if (opts.ui?.lagebild || /lagebild|nachrichten|news/.test(q)) {
+    // Nachfrage zu einer Meldung: Fakten lesen, Hintergrund-Fakten herausstellen, Quelle nennen
+    const id = opts.ui?.lagebild?.story;
+    if (id) {
+      const s = await call('lagebild_story', { id, date: opts.ui?.lagebild?.date });
+      const facts = (s.facts as { id: string; text: string; kind?: string; source?: string }[] | undefined) ?? [];
+      const background = facts.filter((f) => f.kind === 'hintergrund');
+      const core = facts.filter((f) => f.kind !== 'hintergrund').slice(0, 2);
+      const sources = (s.sources as { name: string }[] | undefined) ?? [];
+      text = s.error
+        ? `Das ging nicht: ${String(s.error)}`
+        : [
+            `Zu „${String(s.headline)}“:`,
+            core.map((f) => `- ${f.text} (${f.id})`).join('\n'),
+            background.length
+              ? `Hintergrund:\n${background.map((f) => `- ${f.text} (${f.id}, ${f.source ?? 'Quelle'})`).join('\n')}`
+              : '',
+            `Quellen: ${sources.map((x) => x.name).join(', ')}.`,
+          ]
+            .filter(Boolean)
+            .join('\n\n');
+    } else {
+      const b = await call('lagebild_briefing', {});
+      const stories = (b.stories as { headline: string; format: string }[] | undefined) ?? [];
+      text = stories.length
+        ? `Im Lagebild vom ${String(b.date)}:\n\n${stories.map((x) => `- ${x.headline} (${x.format})`).join('\n')}`
+        : 'Im Lagebild gibt es gerade keine Meldungen.';
+    }
+  } else if (/starte? (den )?jobfinder|jobfinder starten/.test(q)) {
+    const res = await call('run_agent', { id: 'jobfinder' });
+    text = res.error ? `Das ging nicht: ${String(res.error)}` : 'Der Start des Jobfinders liegt zur Bestätigung bereit.';
+  } else if (/\bjobs?\b|stellenangebot|jobfinder/.test(q)) {
+    const res = await call('list_jobs', { column: 'new' });
+    const jobs = (res.jobs as { title: string; company: string; score: number | null }[] | undefined) ?? [];
+    text = jobs.length
+      ? `Neue Treffer vom Jobfinder:\n\n${jobs.map((j) => `- ${j.title} bei ${j.company} (Score ${j.score ?? '–'})`).join('\n')}`
+      : 'Der Jobfinder hat gerade keine neuen Treffer.';
+  } else if (market && /wie steht|kurs|chart|zeig/.test(q)) {
     const res = await call('show_chart', { market: { symbol: market, range: '6mo' } });
     const fmt = new Intl.NumberFormat('de-AT', { maximumFractionDigits: 2 });
     text = res.error

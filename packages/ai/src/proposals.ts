@@ -28,7 +28,11 @@ export interface Proposals {
   reject(id: string): Proposal;
 }
 
-export function createProposals(store: Pick<ChatStore, 'saveProposal' | 'getProposal'>, now = () => Date.now()): Proposals {
+export function createProposals(
+  store: Pick<ChatStore, 'saveProposal' | 'getProposal'>,
+  now = () => Date.now(),
+  hooks: { runAgent?: ((id: string) => Promise<string>) | undefined } = {},
+): Proposals {
   const open = (id: string): Proposal => {
     const p = store.getProposal(id);
     if (!p) throw new ProposalError('Vorschlag nicht gefunden', 404);
@@ -71,6 +75,9 @@ export function createProposals(store: Pick<ChatStore, 'saveProposal' | 'getProp
         if (a.kind === 'complete_task') {
           const res = await vault.updateTask({ path: a.path, line: a.line, expected: a.expected, done: true });
           p.result = `erledigt${res.commit ? ` (Commit ${res.commit.slice(0, 7)})` : ''}`;
+        } else if (a.kind === 'run_agent') {
+          if (!hooks.runAgent) throw new Error('Agenten lassen sich hier nicht starten');
+          p.result = await hooks.runAgent(a.id);
         } else if (a.kind === 'watchlist_add') {
           const current = (await vault.dashboard()).watchlist ?? DEFAULT_WATCHLIST;
           if (current.includes(a.symbol)) {
