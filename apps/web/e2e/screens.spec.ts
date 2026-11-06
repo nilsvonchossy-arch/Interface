@@ -290,12 +290,25 @@ test('Screenshots Phase 6 Lagebild', async ({ browser, baseURL }) => {
       ['handy', MOBILE],
     ] as const) {
       const context = await browser.newContext({ ...opts, baseURL: base });
-      await context.addInitScript((t) => localStorage.setItem('cortex-theme', t), theme);
+      await context.addInitScript((t) => {
+        localStorage.setItem('cortex-theme', t);
+        // Player stumm und etwas schneller (Testhaken der Lagebild-App)
+        localStorage.setItem('lagebild.settings', JSON.stringify({ speak: false, music: false, rate: 1, systemVoice: '' }));
+        (window as unknown as { __lagebildSpeed?: number }).__lagebildSpeed = 2;
+      }, theme);
       const page = await context.newPage();
       await page.goto('/lagebild');
       await page.locator('#inhalt').waitFor();
-      await page.waitForTimeout(2200);
+      await page.locator('[data-testid="lagebild-stage"][data-ready="true"]').waitFor();
+      await page.waitForTimeout(2600);
       await page.screenshot({ path: path.join(out, `lagebild-${theme}-${device}.png`) });
+      // Folge läuft: Globus fliegt hin, Karte, Zahl am Pin und Erklär-Grafik
+      const stage = page.getByTestId('lagebild-stage');
+      await stage.getByRole('button', { name: 'Folge abspielen' }).click();
+      await stage.locator('#viz .vz-tl, #viz .vz-acts').first().waitFor({ timeout: 40_000 });
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: path.join(out, `lagebild-folge-${theme}-${device}.png`) });
+      await stage.getByRole('button', { name: 'Pausieren' }).click();
       if (device === 'desktop') {
         await page.locator('[data-story="nordland"]').scrollIntoViewIfNeeded();
         await page.locator('[data-story="nordland"]').getByRole('button', { name: 'Nachfragen' }).click();

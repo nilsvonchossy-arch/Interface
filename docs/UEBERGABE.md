@@ -16,6 +16,7 @@ echten Vault aus Dropbox.
 | Phase 4: KI-Kern mit Text | PR #6 (`phase-4` → `phase-3`) | gebaut und mit gespielter KI getestet; echter Test braucht `CORTEX_CLAUDE_KEY` |
 | Phase 6: Agenten (Lagebild, Jobfinder) | Branch `phase-6` (PR → `phase-5`) | gebaut, mit Testdaten geprüft; jobs.db echt gelesen (370 Jobs) |
 | Phase 7: Stimme, Stufe 1 | Branch `phase-7` (PR → `phase-6`) | gebaut, mit gespielter Stimme und Test-KI geprüft; echte Abnahme am Ende mit Schlüssel |
+| Lagebild-Player in Cortex | Branch `lagebild-app` (PR → `phase-7`) | Player aus dem Lagebild-Repo nach `apps/web/src/lagebild-app/` übernommen, kein iframe mehr (IDEEN.md LB10) |
 | Lagebild verbessern (eigenes Repo) | [Lagebild#1](https://github.com/nilsvonchossy-arch/Lagebild/pull/1) | offen, Checks grün; tägliche Folgen erst mit Secret im Lagebild-Repo |
 
 - Gate Phase 0 mit echtem Vault: 497 Notizen, 489 ohne Typ, 0 Aufräumen; neue Notiz vom iPad kam live per SSE an.

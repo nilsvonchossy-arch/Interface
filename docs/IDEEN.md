@@ -475,6 +475,27 @@ Offen:
   Vorschlag; erst der Klick im Chat startet den Workflow. Stellenanzeigen gelten als fremder Text.
 - **LB9 ✅ Lagebild-PR** ([nilsvonchossy-arch/Lagebild#1](https://github.com/nilsvonchossy-arch/Lagebild/pull/1)):
   Schema 3 passt zu Cortex (Format `fokus`, `background`, `timeline`, `actors`, `chain`, Quelle je Fakt als Index).
+- **LB10 ✅ Player als Teil von Cortex** (Wunsch 6.11.: „wie eine Applikation, nicht wie eine integrierte“; Repo
+  durfte kopiert werden). Vorher lud ein iframe die Lagebild-Seite von GitHub Pages; dort gibt es ohne Tageslauf keine
+  Daten, die Grafiken fehlten. Jetzt steckt der Player-Code (Stand 2ea6d43, mit den Erklär-Grafiken aus Lagebild#1) in
+  `apps/web/src/lagebild-app/`: Globus mit Satellitenbild, Kamerafahrten, Untertitel, Karte, Zahl am Pin, Zeitleiste,
+  „Wer steht wo“, Ursache-Wirkung, Vergleich, Termin, Archivbilder, Märkte, Systemstimme oder Audiodatei. Die Folge
+  kommt aus Cortex (dieselbe wie in den Karten darunter). Texturen und Weltkarte liegen unter `public/lagebild/`.
+  - Look: Geist-Schrift und Lavendel wie Cortex, Rahmen als Cortex-Karte, Übersicht schon im Server-HTML.
+  - Verbunden mit der Seite: Die laufende Meldung ist darunter markiert („Läuft gerade“), Tippen auf die Karte im Player
+    hält an und springt zur Meldung. Großansicht über der ganzen App (Esc schließt); auf dem Handy öffnet Abspielen sie
+    von selbst, wie ein Video-Player.
+  - Weggelassen: Themen-Editor, Archiv (Cortex hat die Tage oben), Service Worker, GitHub-Token.
+  - Ladezeit: Der Globus zeichnet laufend und bremste die Seite stark (Lighthouse: Blockierzeit 8–27 s). Jetzt startet
+    er erst bei der ersten Bewegung, Taste oder Berührung, spätestens nach 4 s; bis dahin steht dieselbe Übersicht als
+    HTML da. Außerhalb des Bildes zeichnet er nicht. Lighthouse `/lagebild` danach 80–97 (vorher 83–87), größter
+    Inhalt nach 0,9 s statt 3,7 s, 391 KB beim Start.
+  - Pflege: Ändert sich der Player im Lagebild-Repo, die Dateien neu kopieren. Eigene Anpassungen nur in `mount.ts`,
+    am Ende von `lagebild.css` und an markierten Stellen (`$` sucht nur im Player, `Globe.destroy()`, Weltkarte aus
+    `public/`). Die Stylesheet-Eingrenzung unter `.lb` macht ein kleines Skript (Selektoren mit `.lb` davor,
+    Keyframes mit `lb-`).
+- **LB11 💡** Den Player als gemeinsames Paket führen (eine Quelle für Lagebild-App und Cortex), statt zu kopieren.
+  Lohnt sich, wenn sich der Player oft ändert.
 
 Lighthouse (Handy, Demo-Vault, 6.11.): Agenten 92 (vorher 87–89; Zod lag im Browser-Paket, jetzt
 `@cortex/agents/types` und `@cortex/lagebild/labels` ohne Zod, 187 → 165 KB JS), Märkte 90–92, Heute 89–90,

@@ -56,7 +56,7 @@ export default defineConfig({
       CORTEX_AI: 'mock',
       // Erfundene Kurse statt Yahoo.
       CORTEX_MARKET: 'mock',
-      // Erfundene Lagebild-Folge, Player ohne fremde Seite.
+      // Erfundene Lagebild-Folge (der Player läuft in Cortex, lädt nichts von GitHub Pages).
       CORTEX_LAGEBILD: 'mock',
       CORTEX_LAGEBILD_URL: `http://localhost:${PORT}/lagebild-player-test/`,
       // Erfundene Jobfinder-Daten statt jobs.db aus GitHub.

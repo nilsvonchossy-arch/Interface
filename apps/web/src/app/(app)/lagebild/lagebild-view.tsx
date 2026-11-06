@@ -1,11 +1,12 @@
 'use client';
 
-// Lagebild in Cortex (Phase 6): oben die Folge im Original-Player (Lagebild-App von GitHub Pages, lädt erst nach
-// Klick), darunter jede Meldung als Karte mit Fakten, Quellen, Hintergrund und „Nachfragen“ an die KI.
+// Lagebild in Cortex (Phase 6): oben die Folge im Lagebild-Player als Teil von Cortex (Globus, Stimmen, Untertitel,
+// Erklär-Grafiken; Code aus dem Lagebild-Repo in src/lagebild-app/), darunter jede Meldung als Karte mit Fakten,
+// Quellen, Hintergrund und „Nachfragen“ an die KI. Die laufende Meldung ist markiert, die Karte im Player springt hin.
 
 import type { Briefing, DayEntry, LagebildStory, Origin } from '@cortex/lagebild/schema';
 import { FORMAT_LABEL, headlineParts, plainHeadline, storySources } from '@cortex/lagebild/labels';
-import { ArrowRight, CalendarClock, ExternalLink, Globe2, KeyRound, MessageCircleQuestion, Play, RefreshCw } from 'lucide-react';
+import { ArrowRight, CalendarClock, ExternalLink, KeyRound, MessageCircleQuestion, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader, PageScroll } from '@/components/shell/page-header';
 import { useShowDock } from '@/components/shell/use-open-dock';
@@ -17,6 +18,16 @@ import { PillTabs } from '@/components/ui/pill-tabs';
 import { TimelineView } from '@/components/visuals/blocks';
 import { askAbout } from '@/lib/chat-client';
 import { cn } from '@/lib/utils';
+// Der Rahmen kommt mit der Seite (Übersicht schon im Server-HTML), Globus und Ablauf lädt er erst im Browser nach
+import LagebildStage from '@/components/lagebild/lagebild-stage';
+
+/** Ordner für Audio und Archivbilder je nach Herkunft der Folge */
+function assetBase(origin: Origin, pagesUrl: string, repo: string): string {
+  if (origin === 'live') return `${pagesUrl}data/`;
+  if (origin === 'demo') return `${pagesUrl}demo/`;
+  if (origin === 'folge') return `https://raw.githubusercontent.com/${repo}/main/folgen/`;
+  return '';
+}
 
 interface Data {
   briefing: Briefing;
@@ -68,6 +79,19 @@ export function LagebildView({ initial, pagesUrl, repo }: { initial: Data | null
 
   const b = data?.briefing;
   const live = data?.origin === 'live';
+  // Meldung, die im Player gerade läuft
+  const [current, setCurrent] = useState<string | null>(null);
+  const openStory = (id: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-story="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    el.classList.remove('cortex-flash');
+    void el.offsetWidth;
+    el.classList.add('cortex-flash');
+  };
 
   return (
     <PageScroll className="space-y-5">
@@ -101,7 +125,15 @@ export function LagebildView({ initial, pagesUrl, repo }: { initial: Data | null
 
       {data && !live && data.origin !== 'test' && <SetupCard repo={repo} />}
 
-      <Player pagesUrl={pagesUrl} episode={b?.episode} />
+      {b && data && (
+        <LagebildStage
+          briefing={b}
+          base={assetBase(data.origin, pagesUrl, repo)}
+          label={data.origin === 'demo' ? 'Demo-Folge' : `Folge ${b.episode ?? '–'}`}
+          onScene={setCurrent}
+          onOpenStory={openStory}
+        />
+      )}
 
       {b && (
         <div
@@ -115,6 +147,7 @@ export function LagebildView({ initial, pagesUrl, repo }: { initial: Data | null
               briefing={b}
               index={i + 2}
               wide={s.format === 'fokus' || s.format === 'aufmacher'}
+              playing={current === s.id}
             />
           ))}
         </div>
@@ -181,51 +214,19 @@ function SetupCard({ repo }: { repo: string }) {
   );
 }
 
-/** Original-Player der Lagebild-App. Lädt erst nach Klick (WebGL-Globus, Ton, Daten von GitHub Pages). */
-function Player({ pagesUrl, episode }: { pagesUrl: string; episode: number | undefined }) {
-  const [play, setPlay] = useState(false);
-  return (
-    <Card index={1} tone="ink" className="overflow-hidden p-0" aria-label="Folge">
-      {play ? (
-        <iframe
-          src={pagesUrl}
-          title="Lagebild-Folge"
-          className="h-[min(78dvh,720px)] w-full border-0 bg-black"
-          allow="autoplay; fullscreen; picture-in-picture"
-          referrerPolicy="no-referrer"
-          data-testid="lagebild-player"
-        />
-      ) : (
-        <div className="relative flex min-h-64 flex-col items-start justify-end gap-3 overflow-hidden p-6 @2xl:min-h-80 @2xl:p-8">
-          <Globe2
-            className="lagebild-globe pointer-events-none absolute -top-10 -right-10 size-80 text-ink-fg/10 @2xl:size-[26rem]"
-            strokeWidth={0.6}
-            aria-hidden
-          />
-          <p className="text-xs tracking-wide text-ink-fg/70">Lagebild{episode ? ` · Folge ${episode}` : ''}</p>
-          <p className="max-w-md text-2xl leading-tight font-semibold tracking-[-0.02em] @2xl:text-3xl">
-            Die Folge mit Globus, Stimmen und Untertiteln
-          </p>
-          <Button onClick={() => setPlay(true)} className="bg-ink-fg text-ink hover:bg-ink-fg/90" aria-label="Folge abspielen">
-            <Play className="fill-current" /> Abspielen
-          </Button>
-          <p className="text-[11px] text-ink-fg/60">Der Player zeigt immer die neueste Folge der Lagebild-App.</p>
-        </div>
-      )}
-    </Card>
-  );
-}
-
 function StoryCard({
   story: s,
   briefing,
   index,
   wide,
+  playing = false,
 }: {
   story: LagebildStory;
   briefing: Briefing;
   index: number;
   wide: boolean;
+  /** läuft gerade im Player */
+  playing?: boolean;
 }) {
   const openDock = useShowDock();
   const cat = briefing.categories.find((c) => c.id === s.category);
@@ -244,16 +245,31 @@ function StoryCard({
   return (
     <Card
       index={index}
-      className={cn('relative overflow-hidden', wide && '@4xl:col-span-2')}
+      className={cn(
+        'relative scroll-mt-6 overflow-hidden transition-shadow duration-300',
+        wide && '@4xl:col-span-2',
+        playing && 'ring-2 ring-lavender-ink/60',
+      )}
       aria-label={plainHeadline(s.headline)}
       data-testid="lagebild-story"
       data-story={s.id}
+      data-playing={playing}
     >
       {/* Farbstreifen der Kategorie (Farbe kommt aus der Folge) */}
       <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: cat?.color ?? 'var(--lavender)' }} aria-hidden />
       <CardHeader className="flex-wrap items-center gap-2 pl-7">
         <span className="text-xs text-fg-3">{cat?.name ?? s.topic}</span>
         <Chip tone={fokus ? 'accent' : 'neutral'}>{FORMAT_LABEL[s.format] ?? s.format}</Chip>
+        {playing && (
+          <Chip tone="accent" data-testid="lagebild-now">
+            <span className="voice-bars voice-bars-speak" aria-hidden>
+              <span />
+              <span />
+              <span />
+            </span>
+            Läuft gerade
+          </Chip>
+        )}
         {s.relevance !== undefined && <Relevance value={s.relevance} />}
         {s.label && <span className="ml-auto text-xs text-fg-3">{s.label.charAt(0) + s.label.slice(1).toLowerCase()}</span>}
       </CardHeader>
